@@ -1,6 +1,6 @@
 # Product Spec — Color Picker (working title)
 
-> Living document. Last updated: 2026-11-17. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
+> Living document. Last updated: 2026-11-29. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
 
 ## 1. Vision
 
@@ -9,7 +9,7 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 **What makes it different**
 - **Evocative color names with a one-line description** for ~32,000 colors (from the open color.pizza dataset), instead of a bare HEX code.
 - **Pixel-precise picking**: a fixed crosshair with the photo moving underneath, not a fingertip guess.
-- **Built for creative work**: values in the formats designers use, contrast checks, harmonies; comparison, calibration and pro exports in later releases.
+- **Built for creative work**: values in the formats designers use, contrast checks, named ramps and complements; comparison, calibration and pro exports in later releases.
 
 **Distribution**: free and open source, published on Google Play.
 
@@ -18,7 +18,7 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 | Principle | What it means in practice |
 |---|---|
 | Colors first | The UI is neutral (pure greys, ink accent) so it never competes with, or biases, the picked colors. |
-| Offline & private | Everything runs on the device. No accounts. Photos and palettes never leave the phone unless the user shares them. |
+| Offline & private | Everything runs on the device. No accounts. The app never stores photos on its own: a photo exists only while the Picker is open, unless the user taps *Save photo* (§5.2). Palettes never leave the phone unless the user shares them. |
 | Precise | Sampling is pixel-exact and the sample area is explicit (1px / 3×3 / 5×5). |
 | Thumb-friendly | Primary actions sit in the bottom third of the screen. |
 | Accessible | Text contrast meets WCAG AA, every control has a TalkBack label, touch targets ≥ 48dp. |
@@ -33,7 +33,8 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 - Android only, native **Kotlin + Jetpack Compose**, `minSdk 26`, `targetSdk` = latest.
 - Free and open source under **MPL-2.0** (file-level copyleft: our files stay open source, while the app may include files under other licenses, e.g. Mixbox's CC BY-NC 4.0 if paint mixing uses it). The app stays non-commercial: no ads, no paid features.
 - Public GitHub repository from the first commit.
-- No internet permission planned for 1.0 (all data is bundled).
+- No internet permission planned for 1.0 (all data is bundled). The "View on color.pizza" link (§5.3) opens the system browser, so the app itself makes no network calls.
+- No storage permission on Android 10+. On Android 8–9, *Save photo* (§5.2) asks for the storage permission at the first tap.
 - Tech stack and tooling: see [TECH_STACK.md](TECH_STACK.md); build setup: see [BUILD.md](BUILD.md).
 
 ## 5. Release 1.0 — scope
@@ -41,44 +42,64 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 ### 5.1 Getting a color
 - **Camera (home screen)**: in-app camera (CameraX) opens at launch. 4:3 viewfinder with a center crosshair. **Shot first**: no live color reading; the shutter freezes the frame and opens the Picker.
   - Tap to focus, pinch to zoom, 1×/2× chips, flashlight, flip camera.
-- **Gallery**: system Photo Picker (no storage permission). The gallery button shows the **last photo used in the app**, or a plain icon on first launch.
+- **Gallery**: system Photo Picker (no storage permission). What the gallery button shows is open (question 8): the earlier plan, the **last photo used in the app**, conflicts with storing no photos.
 - **Camera permission flow**: explanation screen with *Grant access* and a gallery fallback when permission is missing or denied.
 
 ### 5.2 Picking (Picker screen)
 - The photo is shown whole, keeping its aspect ratio (letterboxed), and can be panned and zoomed.
 - **Fixed center crosshair**: the photo moves underneath it; the color under the crosshair is the picked color. The photo can be panned past its edges so every pixel can reach the crosshair.
 - **Tap-to-jump**: tapping a spot animates it to the crosshair.
-- **Magnifier**: a fixed magnifier next to the crosshair shows the surrounding pixels enlarged, with the sample area outlined.
+- **Magnifier**: a fixed magnifier directly above the crosshair shows the surrounding pixels enlarged, with the sample area outlined.
 - **Sample size chip**: 1px / 3×3 / 5×5 (average of the area).
-- **Suggestion bubbles**: when a photo loads, the 5–8 dominant colors appear as bubbles placed where they occur in the photo. Tapping a bubble jumps it to the crosshair. Bubbles hide as soon as the user touches the photo; a **Suggestions chip** toggles them back.
+- **Save photo**: a download icon in the top bar, only for photos taken with the app's camera (gallery photos are already on the phone).
+  - Saves the shot as taken (full frame, no crosshair or balloons, no location data) to `Pictures/Color Picker`.
+  - The icon then becomes a disabled ✓ and a snackbar confirms where the photo went.
+  - Leaving without saving discards the photo, with no confirm dialog.
+- **Suggestion balloons**: when a photo loads, the 5–8 dominant colors appear as balloons: a color disc with a thin outline (ink 30%) and a rounded tail whose tip marks the spot where the color occurs.
+  - The tail points bottom-left or bottom-right. A stable rule picks the side: stay inside the photo, avoid overlaps, otherwise alternate. Near the photo's top edge the balloon flips to a top tail.
+  - Tapping a balloon jumps its spot to the crosshair. Balloons hide as soon as the user touches the photo; a **Suggestions chip** toggles them back.
+  - Full spec: Penpot, Foundations › "Spec – Suggestion balloon" (§8).
 - **Bottom sheet** with two states:
-  - **Expanded (default, "Option B")**: swatch card (→ Color values), name card with name, tagline and 4 similar swatches (→ Name & similar), *Add to palette*, Copy HEX, Share.
-  - **Collapsed ("Option A")**: one row with swatch, name, HEX, Copy, Add. The user swipes down to collapse and up to expand.
+  - **Expanded (default, "Option B")**: a "Your color" card with the picked swatch (→ Color values) and a card filled with the named color: name, match chip and a "Similar ●●●● ›" footer (→ Name & similar). Then *Add to palette*, Copy HEX, Share.
+  - **Collapsed ("Option A")**: one row with the picked swatch, HEX as the main line and "≈ ● Name" below, Copy, Add. The user swipes down to collapse and up to expand.
+- **After *Add to palette***: a snackbar above the sheet, "Added to <palette> · View". *View* opens that palette in the editor; Back returns to the Picker with the photo still there.
 
 ### 5.3 Understanding a color
-- **Color values** (from the swatch card): HEX, RGB, HSL, HSV, CMYK, CIELAB, OKLCH, each copyable with a tap. **Contrast (WCAG)** of black and white text on the color, with AA/AAA grade.
-- **Name & similar** (from the name card; one scrolling screen):
-  - Split swatch: *your color* vs *the named color*, and a match chip (e.g. "very close match").
+- **Color values** (from the swatch card): HEX, RGB, HSL, HSV, CMYK, CIELAB, OKLCH, each copyable with a tap. **Contrast (WCAG)** of black and white text on the color, with the AA/AAA grade shown as a neutral badge. Color values is the place for information about a color.
+- **Name & similar** (from the named-color card; one scrolling screen) is the place to **discover named colors**: every card is a real color from the name list and opens its own Name & similar screen.
+  - Top swatch, depending on whether there is a **"your color"** that differs from the named color:
+    - **yes** (arriving from the Picker, History, or a picked / typed color in a palette): split swatch, *your color* vs *the named color*, and a match chip (e.g. "very close match");
+    - **no** (any Neighbors, ramp or Complements card, a palette color added by name, or your color equals the named HEX): one full-width swatch of the named color with its HEX, and no match chip.
   - Name + **tagline** (color.pizza description).
-  - **Similar names**: nearest named colors with taglines; each opens its own Name & similar screen.
-  - **Tints, shades, tones**: 9-step strips.
-  - **Harmonies**: complementary, analogous, triadic, split complementary.
-  - Any swatch on this screen opens that color.
+  - **Links**: "Color values ›" (in the app, for the named color), "View on color.pizza ↗" (opens `names.color.pizza/color/<hex>/` in the browser) and "Add to palette ›".
+  - **Add to palette** saves the **named** color (not "your color") with its exact name, through the same add-to-palette sheet and "Added to <palette> · View" snackbar as the Picker.
+  - **Neighbors**: the 12 named colors closest to the named color, as big cards in one horizontal row.
+  - **As a ramp**: 11 named colors from light to dark (steps 50–950) built around the named color (§7). The current color has an ink outline and a dot, and the row opens centered on it.
+  - **Complements (hue only)**: the same kind of named ramp for the complement (§7), opening centered on the direct complement, marked with a dot.
+  - Rows scroll horizontally. Tints/shades/tones and harmonies were removed; exact ramps of the picked color may come to Color values later (§10).
+  - **✕ in the top bar** once two or more colors deep (a card has opened another Name & similar screen). ← goes back one color; ✕ closes the whole chain and returns to where it started (Picker, History or Palette editor).
 
 ### 5.4 Palettes
-- **Palettes list**: 2-column grid of cards (stripes, name, count, last edit); search, sort; *New palette* button; long-press multi-select (delete, duplicate); empty state.
+- **Palettes list**: 2-column grid of cards (stripes inset in the card, name, count, last edit); search, sort; *New palette* button; long-press multi-select (delete, duplicate); empty state.
 - **Palette editor**: rename, stripe preview, drag to reorder, swipe to remove (with Undo), tap a color → Name & similar, *Add color* (from history / pick from a photo / type HEX), duplicate/delete in ⋮.
+  - Each row shows the exact name for a color added from a named color, and "≈ closest name" for a picked color.
 - **Export & share**: HEX list as text, image card (PNG), JSON, CSS variables.
 
 ### 5.5 History
-- Every pick, newest first, grouped by day: swatch, name, HEX, time, **thumbnail of the source photo**.
-- Tap a row → Name & similar. Tap the thumbnail → reopen that photo in the Picker at the picked spot.
+- Every pick, newest first, grouped by day: swatch, HEX as the main line, "≈ name · time" below, and ›.
+- Tap a row → Name & similar.
 - Long-press multi-select (add to palette, delete). *Clear history* with confirmation.
-- A downscaled copy of each source photo is stored privately in app storage.
+- History keeps **colors only**: no source photos are stored, so there are no thumbnails and a photo can't be reopened (see §10 for an opt-in idea).
 
-### 5.6 Settings & about
-- Theme: system / light / dark. Default color format.
-- About, **open-source licenses** (required attribution for the color datasets), privacy policy link.
+### 5.6 Menu, settings & about
+- **Menu (☰ on the Camera)**: a Material 3 modal navigation drawer over the dimmed camera. Items:
+  - **History**, with the 4 most recent picks as overlapping dots at the end of the row (a preview only: the whole row opens History; no dots when history is empty);
+  - **Palettes** (same as the Camera's Palettes button), with a small stripe chip of the most recently edited palette at the end of the row (preview only; none when there are no palettes). Dots mean single picks, stripes mean a palette;
+  - **Settings**;
+  - **About & licenses**;
+  - **Send feedback** (opens the email app) and **Rate on Google Play** (opens the Play Store page). Both use Android intents, so no internet permission is needed.
+- **Settings**: theme (system / light / dark), default color format.
+- **About & licenses**: version, **open-source licenses** (required attribution for the color datasets), privacy policy link.
 
 ## 6. Navigation
 
@@ -87,20 +108,27 @@ flowchart TD
     Camera["Camera (home)"] -->|shutter| Picker
     Camera -->|gallery| PhotoPicker["System Photo Picker"] --> Picker
     Camera -->|palettes button| Palettes
-    Camera -->|☰ menu| History
-    Camera -->|☰ menu| Settings
+    Camera -->|☰| Menu["Menu (drawer)"]
+    Menu --> History
+    Menu --> Palettes
+    Menu --> Settings
+    Menu --> About["About & licenses"]
+    Menu -->|feedback / rate| External["Email app / Play Store"]
     Picker -->|swatch card| Values["Color values"]
-    Picker -->|name card| Name["Name & similar"]
+    Picker -->|named-color card| Name["Name & similar"]
     Picker -->|Add to palette| AddSheet["Add-to-palette sheet"]
-    Name -->|any swatch| Name
+    AddSheet -->|snackbar View| Editor
+    Name -->|any card| Name
+    Name -->|Color values| Values
+    Name -->|Add to palette| AddSheet
+    Name -->|View on color.pizza| Browser["System browser"]
     Palettes --> Editor["Palette editor"]
     Editor -->|color row| Name
     Editor -->|Export & share| Export["Export sheet"]
     History -->|row| Name
-    History -->|thumbnail| Picker
 ```
 
-Inner screens only show ← (no hamburger). History and Settings live in the ☰ menu of the Camera screen.
+Inner screens only show ← (no hamburger); a deep Name & similar chain also has ✕ (§5.3). History, Settings and About live in the ☰ menu (drawer) of the Camera screen.
 
 ## 7. Color data & algorithms
 
@@ -108,10 +136,10 @@ Inner screens only show ← (no hamburger). History and Settings live in the ☰
 |---|---|---|
 | Color names (~32,000) | [`color-name-list`](https://github.com/meodai/color-names) (v14.86.0 at time of writing) | MIT, attribution required |
 | Taglines (one per name) | `data/taglines.json` in [`color-name-api`](https://github.com/meodai/color-name-api) (synced from names.color.pizza) | MIT (repo); see open question on separate terms |
-| Closest name & similar names | Nearest neighbours by distance in **OKLab** | — |
+| Closest name & neighbors | Nearest neighbours by distance in **OKLab**. Neighbors = the 12 closest to the *named* color. | — |
 | Dominant colors (suggestions) | Clustering of downscaled photo pixels in OKLab (e.g. k-means), keeping each cluster's location | — |
-| Tints / shades / tones | Mix with white / black / grey | — |
-| Harmonies | Hue rotation (to evaluate: HSL vs OKLCH) | — |
+| Named ramp (50–950) | The "dittoTones" approach used by names.color.pizza: find the closest step across Tailwind-like reference ramps in OKLCH, blend the two closest ramps, rescale lightness and chroma so the color sits at its matched step, fit to sRGB, then snap each step to the nearest name. | To check (question 9) |
+| Complement (hue only) | OKLCH hue + 180°, same lightness, chroma reduced only as much as needed to fit sRGB (e.g. #20F986 → #FFB6F3); then the named ramp of the result. Unlike names.color.pizza, lightness is never flipped. | — |
 | Contrast | WCAG 2.x relative luminance ratio | — |
 
 All conversion and color math lives in a pure-Kotlin `:core:color` module with unit tests. The datasets are bundled in the app (works offline).
@@ -126,14 +154,22 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 - **Shapes**: generous rounding (cards 16–20dp, sheets 28dp), Material 3 components.
 - **Themes**: light and dark, following the system.
 - **Icon**: the colorful identity lives in the app icon (to design once the app has a name). Adaptive + themed (monochrome) icon.
+- **Color cards (contrast rule)**: on any card filled with a color, text is ink or white, whichever has the higher WCAG contrast.
+  - Name band and chip: ink 6% when the color's contrast against white is below 1.3 (very light), white 14% when the color is dark, otherwise white 75%.
+  - Grey rings around dots on very light colors.
+  - A 1px outline on any swatch whose contrast against **the surface directly behind it** is below 1.25, in both themes (very light swatches on light surfaces, very dark ones on dark surfaces). On palette cards it goes around the stripe block, compared with the card.
 
-**Design files**: low-fi wireframes in the project's Figma file (private). Frames: original Camera/Picker, "Claude draft v2" (Camera v2, Picker v2 A/B, Color values, Name & similar), "Claude draft v3" (Palettes, Palette editor, History). The Picker frames still show the old finger-following loupe and need updating to the fixed crosshair (§5.2). Hi-fi mockups are skipped for now; the look is refined directly in Compose.
+**Design files**: mid-fi wireframes in the project's private Penpot file "Wireframes", edited through the official Penpot MCP:
+- **Foundations**: library colors, Inter type styles, components, icon sheet, and the "Spec – Suggestion balloon" board.
+- **Screens v4**, laid out in rows (Screens, States, Reference, Archive): 01 Camera, 02/03 Picker (expanded/collapsed), 04 Color values, 05 Name & similar, 06 Palettes, 07 Palette editor, 08 History, 09 Menu, each with a note; state boards for the Picker snackbar, the saved photo and Name & similar opened from a card (single swatch, ✕); the color card contrast rule board; a quick dark-theme test (Picker, Name & similar, Palettes; not adopted as final colors); older Name & similar versions (v1, v2) kept for comparison.
+
+The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for now; the look is refined directly in Compose.
 
 ## 9. Non-functional requirements
 
 - **Performance**: camera ready < 1s after launch on a mid-range phone (reference: moto g54 5G); suggestions computed in the background without blocking the UI; nearest-name lookup < 50ms.
 - **Accessibility**: WCAG AA text contrast, TalkBack labels (including spoken color names), 48dp touch targets, supports font scaling.
-- **Privacy**: no tracking, no network calls in 1.0; photos stored only in private app storage and deletable by clearing history.
+- **Privacy**: no tracking, no network calls in 1.0 (the color.pizza link opens the browser). The app stores no photos on its own: a photo is held in memory only while the Picker is open. It reaches the gallery only if the user taps *Save photo*, and is then not tracked by the app (History stays colors only).
 - **Localization**: English at launch; Italian as a candidate second language. (Color names and taglines are English-only.)
 - **Quality**: unit tests for `:core:color`, UI tests for main flows, screenshot tests for key screens, CI on every pull request.
 
@@ -152,6 +188,8 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 
 ### To study
 - **Paint mixing suggestions**: "mix these 2–3 pigments to get this color". Study topics: libraries and pigment data with licenses compatible with an open-source app, solving from target color to recipe, realistic accuracy (paint brands, lighting, camera). Outcome: a go/no-go report, possibly with a prototype.
+  - **Placement idea (if it goes ahead)**: its own *Paint mix* screen (target vs predicted mix, recipe in parts per paint, *My paints*), opened by a "Paint recipe ›" row on **Color values**, so it targets the color opened there (usually the picked one). Not from Name & similar, whose links act on the named color, nor from the Picker sheet or the ☰ menu.
+  - Possible later entry points: Palette editor ⋮ → recipes for every color in the palette; a ☰ menu entry only if it grows into a tool that starts from paints ("what do these two make?").
 
 ### Backlog (not scheduled)
 - **Value view**: greyscale / posterize (3–5 values, notan) toggle on the Picker photo.
@@ -160,6 +198,9 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 - **Auto palette from a photo** (one tap: dominant colors → new palette).
 - **Live camera picking** (color under the crosshair updated in real time).
 - **Physical color systems** (RAL, marker and paint brands) — each needs a licensing check; Pantone data cannot be shipped.
+- **Keep source photos (opt-in)**: keep only photos a color was picked from, as a private 2048px copy with location data removed, excluded from backup and deleted with history. Would bring back History thumbnails and reopening a photo at the picked spot.
+- **Save photo as a text button**: label the Picker's download icon "Save photo", either in the top bar (needs about 390dp of width) or as a pill on the photo's corner.
+- **Exact ramps on Color values**: tints, shades or a tonal ramp of the exact picked color (not snapped to names).
 
 ## 11. Open questions
 
@@ -169,9 +210,11 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 | 2 | Courtesy message to the color-name-list / color.pizza author before release? | Taglines have no separate stated license and their origin isn't documented. |
 | 3 | Keep CMYK in Color values? | Without a print profile it is only approximate. |
 | 4 | History retention: last N picks or N days? | e.g. 200 picks or 30 days. |
-| 5 | Harmonies computed in HSL or OKLCH? | OKLCH is perceptually better; HSL is what most tools show. |
+| 5 | ~~Harmonies computed in HSL or OKLCH?~~ | Resolved 2026-11-26: harmonies were dropped; complements use OKLCH (§7). |
 | 6 | App name and icon | Candidates in [NAMING.md](NAMING.md). Decide before the first Google Play upload; working app ID until then: `io.github.luigipionargiso.colorpicker`. |
 | 7 | Crash reporting in 1.0? | Play Console vitals need no extra code; Crashlytics would add a network dependency (conflicts with §4). |
+| 8 | What does the Camera's gallery button show? | The 2026-11-12 plan ("last photo used in the app") needs a stored photo, which conflicts with the 2026-11-27 decision. Options: a plain gallery icon, or one tiny thumbnail of the last photo as the only stored image. |
+| 9 | Named ramps: port the dittoTones code or reimplement it? | Check the license of the names.color.pizza / dittoTones code before reusing it; credit it in About either way. |
 
 ## 12. Decision log
 
@@ -191,3 +234,19 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 | 2026-11-14 | License: MPL-2.0 (keeps the code open source, compatible with including Mixbox). Repository public from the first commit. |
 | 2026-11-24 | Code quality: detekt pinned to 2.0.0-alpha.6, an exception to the "latest stable" rule (the stable 1.23 doesn't support AGP 9 or Kotlin 2.4). It is a build-only tool; move to 2.0 stable on release. |
 | 2026-11-24 | CI: one GitHub Actions job (`check assembleDebug`) on every PR and push to `main`. Actions referenced by major tag, no Dependabot for now (dependencies updated by hand at phase boundaries). `main` protected by a ruleset: PR + green CI, linear history, rebase merges only. Line endings: LF everywhere (`eol=lf`). |
+| 2026-11-25 | Time-boxed experiment: rebuild the wireframes in Penpot with the official Penpot MCP (the Figma MCP had hit the Starter plan's call limit). |
+| 2026-11-26 | Picker: magnifier directly above the crosshair; suggestion balloons with a tail marking the spot; expanded sheet = "Your color" card + named-color card; collapsed sheet shows HEX first. |
+| 2026-11-26 | Color card contrast rule (§8). Color values shows contrast grades as neutral badges. |
+| 2026-11-26 | Name & similar is for discovering named colors: links to Color values and color.pizza, Neighbors, named ramp, hue-only complements. Tints/shades/tones and harmonies removed. |
+| 2026-11-26 | Palettes: stripes inset in the card. Palette editor rows: exact name or "≈ closest name". |
+| 2026-11-27 | The app stores no photos (no copies, nothing saved to the gallery). History keeps colors only. |
+| 2026-11-28 | ☰ menu = Material 3 modal navigation drawer: History (with recent swatches), Palettes, Settings, About & licenses, Send feedback, Rate on Google Play. |
+| 2026-11-28 | The ☰ menu stays on the Camera only. Two shortcuts cover the main costs: an "Added to <palette> · View" snackbar on the Picker, and ✕ on Name & similar two or more colors deep. |
+| 2026-11-28 | Name & similar shows the split swatch and match chip only when "your color" differs from the named color; otherwise a single swatch of the named color. |
+| 2026-11-28 | Name & similar gets "Add to palette" in its links group; it saves the named color with its exact name. |
+| 2026-11-28 | *Save photo* button in the Picker's top bar, for camera shots only. Changes the 2026-11-27 decision: the app still stores nothing on its own, but the user can save a shot to the gallery. |
+| 2026-11-28 | Save photo stays an icon; the text-button versions are kept as a future idea (§10). |
+| 2026-11-28 | Penpot experiment outcome: Penpot replaces Figma for wireframes and design reviews. It reads and edits the file precisely and has no call limits; the condition is keeping the Penpot browser tab active. The Figma file stays as an archive. |
+| 2026-11-29 | Menu: recent colors are dots on the History row, not separate swatches below it; they are no longer tappable on their own. |
+| 2026-11-29 | Menu: the Palettes row shows a stripe chip of the most recently edited palette instead of the palette count. |
+| 2026-11-29 | Swatch outline rule made theme-independent: compare with the surface directly behind the swatch (found in a quick dark-theme test). |
