@@ -39,6 +39,6 @@
 | Phase | Tools |
 |---|---|
 | Development | Android Studio (latest stable), Git, GitHub + `gh` CLI, physical phone (moto g54 5G) with USB debugging; optional scrcpy |
-| Design | Figma (private wireframes file), Android Studio Image Asset Studio (adaptive + themed icon) |
+| Design | Penpot (private wireframes file, edited through the official Penpot MCP; replaced Figma on 2026-11-28), Android Studio Image Asset Studio (adaptive + themed icon) |
 | Release | Google Play Console ($25 one-time), Play App Signing + upload keystore (never committed, backed up), privacy policy page (e.g. GitHub Pages), closed test with ≥12 testers for 14 days (required for new personal accounts), store assets (512×512 icon, 1024×500 feature graphic, screenshots) |
 | Operations | Play Console Android vitals (crash reporting beyond that: open question in the spec) |
