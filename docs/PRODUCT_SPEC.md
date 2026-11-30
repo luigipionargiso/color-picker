@@ -1,6 +1,6 @@
 # Product Spec — Color Picker (working title)
 
-> Living document. Last updated: 2026-11-29. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
+> Living document. Last updated: 2026-11-30. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
 
 ## 1. Vision
 
@@ -69,18 +69,19 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 - **Name & similar** (from the named-color card; one scrolling screen) is the place to **discover named colors**: every card is a real color from the name list and opens its own Name & similar screen.
   - Top swatch, depending on whether there is a **"your color"** that differs from the named color:
     - **yes** (arriving from the Picker, History, or a picked / typed color in a palette): split swatch, *your color* vs *the named color*, and a match chip (e.g. "very close match");
-    - **no** (any Neighbors, ramp or Complements card, a palette color added by name, or your color equals the named HEX): one full-width swatch of the named color with its HEX, and no match chip.
+    - **no** (any Similar, ramp or Complements card, a palette color added by name, or your color equals the named HEX): one full-width swatch of the named color with its HEX, and no match chip.
   - Name + **tagline** (color.pizza description).
-  - **Links**: "Color values ›" (in the app, for the named color), "View on color.pizza ↗" (opens `names.color.pizza/color/<hex>/` in the browser) and "Add to palette ›".
+  - Below the tagline, next to the match chip: a **"View on color.pizza ↗"** chip (opens `names.color.pizza/color/<hex>/` in the browser).
+  - **Actions row**: *Add to palette*, a button filled with the named color itself, and an outlined *Color values* button (in the app, for the named color).
   - **Add to palette** saves the **named** color (not "your color") with its exact name, through the same add-to-palette sheet and "Added to <palette> · View" snackbar as the Picker.
-  - **Neighbors**: the 12 named colors closest to the named color, as big cards in one horizontal row.
+  - **Similar**: the 12 named colors closest to the named color, as big cards in one horizontal row.
   - **As a ramp**: 11 named colors from light to dark (steps 50–950) built around the named color (§7). The current color has an ink outline and a dot, and the row opens centered on it.
   - **Complements (hue only)**: the same kind of named ramp for the complement (§7), opening centered on the direct complement, marked with a dot.
   - Rows scroll horizontally. Tints/shades/tones and harmonies were removed; exact ramps of the picked color may come to Color values later (§10).
   - **✕ in the top bar** once two or more colors deep (a card has opened another Name & similar screen). ← goes back one color; ✕ closes the whole chain and returns to where it started (Picker, History or Palette editor).
 
 ### 5.4 Palettes
-- **Palettes list**: 2-column grid of cards (stripes inset in the card, name, count, last edit); search, sort; *New palette* button; long-press multi-select (delete, duplicate); empty state.
+- **Palettes list**: 2-column grid of cards (stripes inset in the card, name, count, last edit); search, sort; *New palette* button (the grid ends with extra space so the last card can scroll above it); long-press multi-select (delete, duplicate); empty state.
 - **Palette editor**: rename, stripe preview, drag to reorder, swipe to remove (with Undo), tap a color → Name & similar, *Add color* (from history / pick from a photo / type HEX), duplicate/delete in ⋮.
   - Each row shows the exact name for a color added from a named color, and "≈ closest name" for a picked color.
 - **Export & share**: HEX list as text, image card (PNG), JSON, CSS variables.
@@ -136,7 +137,7 @@ Inner screens only show ← (no hamburger); a deep Name & similar chain also has
 |---|---|---|
 | Color names (~32,000) | [`color-name-list`](https://github.com/meodai/color-names) (v14.86.0 at time of writing) | MIT, attribution required |
 | Taglines (one per name) | `data/taglines.json` in [`color-name-api`](https://github.com/meodai/color-name-api) (synced from names.color.pizza) | MIT (repo); see open question on separate terms |
-| Closest name & neighbors | Nearest neighbours by distance in **OKLab**. Neighbors = the 12 closest to the *named* color. | — |
+| Closest name & similar colors | Nearest neighbours by distance in **OKLab**. Similar = the 12 closest to the *named* color. | — |
 | Dominant colors (suggestions) | Clustering of downscaled photo pixels in OKLab (e.g. k-means), keeping each cluster's location | — |
 | Named ramp (50–950) | The "dittoTones" approach used by names.color.pizza: find the closest step across Tailwind-like reference ramps in OKLCH, blend the two closest ramps, rescale lightness and chroma so the color sits at its matched step, fit to sRGB, then snap each step to the nearest name. | To check (question 9) |
 | Complement (hue only) | OKLCH hue + 180°, same lightness, chroma reduced only as much as needed to fit sRGB (e.g. #20F986 → #FFB6F3); then the named ramp of the result. Unlike names.color.pizza, lightness is never flipped. | — |
@@ -158,6 +159,10 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
   - Name band and chip: ink 6% when the color's contrast against white is below 1.3 (very light), white 14% when the color is dark, otherwise white 75%.
   - Grey rings around dots on very light colors.
   - A 1px outline on any swatch whose contrast against **the surface directly behind it** is below 1.25, in both themes (very light swatches on light surfaces, very dark ones on dark surfaces). On palette cards it goes around the stripe block, compared with the card.
+- **Consistency rules**:
+  - **One word per thing**: the closest named colors are called *Similar* everywhere (Picker footer and Name & similar).
+  - **Row order, per screen**: lists of picks (History, collapsed Picker sheet) lead with the HEX and show "≈ name" below; palettes lead with the name (exact, or "≈ closest name") and show the HEX below.
+  - **Swatch shape**: a standalone color is a rounded square (radius 12 at 48dp). Small overlapping previews on a row (menu dots, the Picker's Similar dots) and the balloons on the photo are circles.
 
 **Design files**: mid-fi wireframes in the project's private Penpot file "Wireframes", edited through the official Penpot MCP:
 - **Foundations**: library colors, Inter type styles, components, icon sheet, and the "Spec – Suggestion balloon" board.
@@ -250,3 +255,5 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 2026-11-29 | Menu: recent colors are dots on the History row, not separate swatches below it; they are no longer tappable on their own. |
 | 2026-11-29 | Menu: the Palettes row shows a stripe chip of the most recently edited palette instead of the palette count. |
 | 2026-11-29 | Swatch outline rule made theme-independent: compare with the surface directly behind the swatch (found in a quick dark-theme test). |
+| 2026-11-30 | Consistency rules (§8): *Similar* replaces *Neighbors*; row order per screen (picks HEX-first, palettes name-first); standalone swatches are rounded squares, small previews are circles. |
+| 2026-11-30 | Name & similar: the three link rows become a "View on color.pizza ↗" chip beside the match chip and an actions row (*Add to palette* filled with the named color, *Color values*), so similar colors appear sooner. |
