@@ -50,7 +50,7 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 - **Fixed center crosshair**: the photo moves underneath it; the color under the crosshair is the picked color. The photo can be panned past its edges so every pixel can reach the crosshair.
 - **Tap-to-jump**: tapping a spot animates it to the crosshair.
 - **Magnifier**: a fixed magnifier directly above the crosshair shows the surrounding pixels enlarged, with the sample area outlined.
-- **Sample size chip**: 1px / 3×3 / 5×5 (average of the area).
+- **Sample size chip**: labelled with the current size, e.g. "Sample 3×3". Tapping it lists 1 pixel, average of 3×3, average of 5×5.
 - **Save photo**: a download icon in the top bar, only for photos taken with the app's camera (gallery photos are already on the phone).
   - Saves the shot as taken (full frame, no crosshair or balloons, no location data) to `Pictures/Color Picker`.
   - The icon then becomes a disabled ✓ and a snackbar confirms where the photo went.
@@ -60,7 +60,7 @@ An Android **color picker for artists and designers**. Point the camera at anyth
   - Tapping a balloon jumps its spot to the crosshair. Balloons hide as soon as the user touches the photo; a **Suggestions chip** toggles them back.
   - Full spec: Penpot, Foundations › "Spec – Suggestion balloon" (§8).
 - **Bottom sheet** with two states:
-  - **Expanded (default, "Option B")**: a "Your color" card with the picked swatch (→ Color values) and a card filled with the named color: name, match chip and a "Similar ●●●● ›" footer (→ Name & similar). Then *Add to palette*, Copy HEX, Share.
+  - **Expanded (default, "Option B")**: a "Your color" card with the picked swatch (→ Color values) and a card filled with the named color: name, match chip and an "Explore ●●●● ›" footer (→ Name & similar, from the top). The four dots are colors from that screen, light to dark: a lighter ramp step, the closest similar name, and two darker ramp steps (near either end of the ramp, the steps come from the side with room). No complement, so nothing competes with your color. Then *Add to palette*, Copy HEX, Share.
   - **Collapsed ("Option A")**: one row with the picked swatch, HEX as the main line and "≈ ● Name" below, Copy, Add. The user swipes down to collapse and up to expand.
 - **After *Add to palette***: a snackbar above the sheet, "Added to <palette> · View". *View* opens that palette in the editor; Back returns to the Picker with the photo still there.
 
@@ -158,11 +158,12 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 - **Color cards (contrast rule)**: on any card filled with a color, text is ink or white, whichever has the higher WCAG contrast.
   - Name band and chip: ink 6% when the color's contrast against white is below 1.3 (very light), white 14% when the color is dark, otherwise white 75%.
   - Grey rings around dots on very light colors.
-  - A 1px outline on any swatch whose contrast against **the surface directly behind it** is below 1.25, in both themes (very light swatches on light surfaces, very dark ones on dark surfaces). On palette cards it goes around the stripe block, compared with the card.
+  - Smaller or secondary text on a color must still reach 4.5:1 contrast with it; if a lighter tone would drop below that, use the full-strength text color. Prefer dropping a hint over showing it faintly (the "Your color" card has no subtitle: its › says it opens Color values).
+  - A 1px outline on any swatch whose contrast against **the surface directly behind it** is below 1.25, in both themes (very light swatches on light surfaces, very dark ones on dark surfaces). On palette cards it goes around the stripe block, compared with the card. A swatch that fills the top of a card (Similar, ramp and Complements cards) is compared with the page behind the card.
 - **Consistency rules**:
-  - **One word per thing**: the closest named colors are called *Similar* everywhere (Picker footer and Name & similar).
+  - **One word per thing**: the closest named colors are called *Similar* on Name & similar. The Picker's footer is *Explore*, because it opens the whole screen, not just that row.
   - **Row order, per screen**: lists of picks (History, collapsed Picker sheet) lead with the HEX and show "≈ name" below; palettes lead with the name (exact, or "≈ closest name") and show the HEX below.
-  - **Swatch shape**: a standalone color is a rounded square (radius 12 at 48dp). Small overlapping previews on a row (menu dots, the Picker's Similar dots) and the balloons on the photo are circles.
+  - **Swatch shape**: a standalone color is a rounded square (radius 12 at 48dp). Small overlapping previews on a row (menu dots, the Picker's Explore dots) and the balloons on the photo are circles.
 
 **Design files**: mid-fi wireframes in the project's private Penpot file "Wireframes", edited through the official Penpot MCP:
 - **Foundations**: library colors, Inter type styles, components, icon sheet, and the "Spec – Suggestion balloon" board.
@@ -257,3 +258,5 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 2026-11-29 | Swatch outline rule made theme-independent: compare with the surface directly behind the swatch (found in a quick dark-theme test). |
 | 2026-11-30 | Consistency rules (§8): *Similar* replaces *Neighbors*; row order per screen (picks HEX-first, palettes name-first); standalone swatches are rounded squares, small previews are circles. |
 | 2026-11-30 | Name & similar: the three link rows become a "View on color.pizza ↗" chip beside the match chip and an actions row (*Add to palette* filled with the named color, *Color values*), so similar colors appear sooner. |
+| 2026-11-30 | Picker: the sample chip reads "Sample 3×3"; the faint "Values" hint on the Your color card is removed. Secondary text on colors must still reach 4.5:1. |
+| 2026-11-30 | Picker: the named card's footer becomes "Explore" with four colors from Name & similar, light to dark; the complement was left out so it doesn't compete with the picked color. |
