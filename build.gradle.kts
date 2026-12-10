@@ -36,6 +36,7 @@ spotless {
         target(
             "gradle/*.toml",
             ".github/**/*.yml",
+            "config/**/*.yml",
             ".gitignore",
             "*/.gitignore",
             ".gitattributes",
