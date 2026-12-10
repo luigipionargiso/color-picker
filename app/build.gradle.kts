@@ -49,10 +49,14 @@ java {
     }
 }
 
-// Static analysis. Only our changes to detekt's defaults live in the config file.
+// Static analysis. Only our changes to detekt's defaults live in the config files:
+// the shared one, then the Compose one (later files override earlier ones).
 detekt {
     buildUponDefaultConfig = true
-    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    config.setFrom(
+        rootProject.file("config/detekt/detekt.yml"),
+        rootProject.file("config/detekt/detekt-compose.yml")
+    )
 }
 
 // By default `check` runs the plain `detekt` task, which skips type resolution.
