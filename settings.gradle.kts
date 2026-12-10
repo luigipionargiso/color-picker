@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "color-picker"
 include(":app")
+include(":core:color")
