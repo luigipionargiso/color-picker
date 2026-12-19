@@ -1,6 +1,6 @@
 # Build Setup
 
-> How the Gradle build is organized and what each file does. Last updated: 2026-11-24 (Phase 2 step 5: code quality tools). Keep this file in sync whenever a build file changes.
+> How the Gradle build is organized and what each file does. Last updated: 2026-12-19 (Phase 2 step 7: the `:core:color` module). Keep this file in sync whenever a build file changes.
 
 ## How a build runs
 
@@ -10,8 +10,10 @@ flowchart LR
     G -->|1. reads| S["settings.gradle.kts<br/>modules + repositories"]
     G -->|2. reads| R["build.gradle.kts (root)<br/>plugins for all modules"]
     G -->|3. reads| A["app/build.gradle.kts<br/>Android config + dependencies"]
+    G -->|3. reads| K["core/color/build.gradle.kts<br/>pure Kotlin module"]
     C["gradle/libs.versions.toml<br/>(version catalog)"] -.->|versions for| R
     C -.->|versions for| A
+    C -.->|versions for| K
     P["gradle.properties"] -.->|settings for| G
 ```
 
@@ -42,7 +44,7 @@ Gradle reads this file first.
 | `pluginManagement { repositories { … } }` | Where Gradle **plugins** (e.g. the Android Gradle Plugin) are downloaded from. The `content { includeGroupByRegex(…) }` filter looks up only `com.android.*`, `com.google.*` and `androidx.*` on Google's repository: faster, and no other group can be served from there by mistake. |
 | `plugins { id("org.gradle.toolchains.foojay-resolver-convention") }` | Lets Gradle **download a JDK automatically** (from the foojay API) when the build asks for one that isn't installed. |
 | `dependencyResolutionManagement { … }` | Where **libraries** are downloaded from (Google Maven, Maven Central), declared once for all modules. `FAIL_ON_PROJECT_REPOS` fails the build if a module adds its own repository. |
-| `rootProject.name = "color-picker"`, `include(":app")` | The project name and the list of modules. `:core:color` will be added here. |
+| `rootProject.name = "color-picker"`, `include(…)` | The project name and the list of modules: `:app` and `:core:color`. A module path maps to a folder: `:core:color` lives in `core/color/`. |
 
 ### `gradle/libs.versions.toml`: version catalog
 
@@ -102,6 +104,23 @@ Check the Kotlin version actually used with `./gradlew buildEnvironment` (look f
 | `debugImplementation` | Debug builds only, e.g. Compose preview tooling, so it never reaches release builds. |
 | `detektPlugins` | Extra detekt rules (the Compose rules). Used only by detekt, never part of the app. |
 
+### `core/color/build.gradle.kts`: the color module
+
+`:core:color` holds the color science (conversions, color names, harmonies…) in **pure Kotlin**: no Android, so its tests run on the JVM in seconds and the compiler stops it from depending on UI code.
+
+- **`id("org.jetbrains.kotlin.jvm")`, with no version and no catalog alias.** The root `buildscript` already puts the Kotlin Gradle plugin on the classpath, and Gradle refuses a version for a plugin that is already there ("the plugin is already on the classpath with an unknown version"). Without a version, the module uses the same Kotlin as `:app`.
+- **`kotlin { jvmToolchain(17) }`**: compile with JDK 17, like `:app`. It's the Kotlin plugin's way of setting the Java toolchain.
+- **`explicitApi()`**: every public declaration must say `public` and declare its type, or the code doesn't compile. Kotlin's default visibility is public, so without it helpers leak into the module's API by accident.
+- **detekt**: the same `detekt { }` block and `check` wiring as `:app`, but only with `config/detekt/detekt.yml` (no Compose here, see [detekt](#detekt)).
+- **Tests on JUnit 6** (JUnit Jupiter on the JUnit Platform):
+  - `tasks.test { useJUnitPlatform() }` runs tests on the JUnit Platform instead of the old JUnit 4 runner.
+  - `testImplementation(platform(libs.junit.bom))`: a BOM, like Compose's, that gives all JUnit artifacts the same version.
+  - `junit-jupiter`: the API, including **parameterized tests** (`@ParameterizedTest` with `@CsvSource` or `@ValueSource`): one test method, a table of cases.
+  - `truth`: readable assertions (`assertThat(color).isEqualTo(…)`) with clear failure messages.
+  - `testRuntimeOnly(libs.junit.platform.launcher)`: Gradle 9 no longer provides the launcher that runs JUnit Platform tests.
+
+The detekt setup is copied from `:app` (about 10 lines). When more modules arrive, shared setup like this moves into **convention plugins** (a `build-logic` folder with our own Gradle plugins), so each module applies one plugin instead of copying blocks.
+
 ### `gradle.properties`: Gradle settings
 
 | Property | Meaning |
@@ -123,7 +142,7 @@ Three JDKs are involved, each with its own job:
 |---|---|---|
 | Launcher JDK | `JAVA_HOME` (terminal) or Android Studio's Gradle JDK setting | Only starts `gradlew`, which hands over to the daemon |
 | Daemon JDK (25) | `gradle/gradle-daemon-jvm.properties` | Runs Gradle and the build scripts |
-| Toolchain JDK (17) | `java { toolchain }` in `app/build.gradle.kts` | Compiles Java/Kotlin and runs unit tests |
+| Toolchain JDK (17) | `java { toolchain }` in `app/build.gradle.kts`, `kotlin { jvmToolchain(17) }` in `core/color/build.gradle.kts` | Compiles Java/Kotlin and runs unit tests |
 
 To run `gradlew` from a terminal, `JAVA_HOME` must point to a JDK, for example the one bundled with Android Studio: `C:\Program Files\Android\Android Studio\jbr`.
 
@@ -138,11 +157,11 @@ Four tools check the code. They run on your machine and, from step 6, on every p
 | Tool | Checks | Configured in | Run with |
 |---|---|---|---|
 | **Spotless** + **ktlint** | Formatting: indentation, spacing, imports, final newlines. Spotless runs the formatters; ktlint holds the Kotlin rules | root `build.gradle.kts` (`spotless { }`), `.editorconfig` | `./gradlew spotlessCheck` (fails on bad formatting), `./gradlew spotlessApply` (fixes it) |
-| **detekt** | Static analysis: complexity, likely bugs, naming, code smells | `app/build.gradle.kts` (`detekt { }`), `config/detekt/detekt.yml` | `./gradlew detektMain detektTest` (also part of `check`) |
-| **Compose rules** (detekt plugin) | Compose best practices, e.g. every UI component takes a `modifier` parameter, previews are private | the `Compose:` section of `config/detekt/detekt.yml` | runs with detekt |
+| **detekt** | Static analysis: complexity, likely bugs, naming, code smells | each module's `build.gradle.kts` (`detekt { }`), `config/detekt/detekt.yml` | `./gradlew detektMain detektTest` (also part of `check`) |
+| **Compose rules** (detekt plugin) | Compose best practices, e.g. every UI component takes a `modifier` parameter, previews are private | `config/detekt/detekt-compose.yml`, used only by modules with Compose (`:app`) | runs with detekt |
 | **Android Lint** | Android-specific problems: manifest, resources, API levels, accessibility, security | `app/build.gradle.kts` (`lint { }`) | `./gradlew lint` (also part of `check`) |
 
-Reports are written to `app/build/reports/` (`detekt/` and `lint-results-*.html`).
+Reports are written to each module's `build/reports/` folder (`detekt/`, `lint-results-*.html` in `:app`, `tests/` for unit tests).
 
 ### `.editorconfig`
 
@@ -154,15 +173,20 @@ Editor settings that every IDE understands: UTF-8, LF line endings, 4-space inde
 
 ### Spotless
 
-Spotless is applied once at the root and formats the whole repository: Kotlin sources, Gradle scripts, and a `misc` group (version catalog, YAML, `.gitignore`, `.gitattributes`, `.editorconfig`) that only gets trailing whitespace removed and a final newline added. Markdown is left out on purpose.
+Spotless is applied once at the root and formats the whole repository: Kotlin sources, Gradle scripts, and a `misc` group (version catalog, workflow and detekt YAML, `.gitignore`, `.gitattributes`, `.editorconfig`) that only gets trailing whitespace removed and a final newline added. Markdown is left out on purpose.
 
 The targets name the folders explicitly (`*/src/**/*.kt`, `*/*/src/**/*.kt`, …) instead of `**/*.kt`. Spotless lists its target files while Gradle configures the build, and the configuration cache records what that walk touches. A `**` walk from the root also enters `.gradle/`, and on Windows that fails on lock files the Gradle daemon keeps open (`Failed to create MD5 hash for file … checksums.lock`). A module nested deeper than two folders needs a new pattern.
 
 ### detekt
 
 - **Version: 2.0.0-alpha.6, pinned.** This is an exception to the "latest stable" rule. The stable detekt 1.23.8 (Feb 2025) supports neither AGP 9's built-in Kotlin nor Kotlin 2.4, and the Compose rules 0.6.x are built against the 2.0 alphas. detekt never ships in the app, so an alpha can only break the build. If it does, the fallback is to drop detekt and run the Compose rules through ktlint. Move to 2.0 stable when it's released ([releases](https://github.com/detekt/detekt/releases), [compatibility table](https://detekt.dev/docs/introduction/compatibility/)).
-- `buildUponDefaultConfig = true`: detekt starts from its [default config](https://github.com/detekt/detekt/blob/main/detekt-core/src/main/resources/default-detekt-config.yml). `config/detekt/detekt.yml` contains **only our changes**, each with a comment explaining why.
-- **Our changes so far**: `FunctionNaming` ignores `@Composable` functions (PascalCase names), and `UnusedPrivateFunction` ignores `@Preview` functions (they must be private, and only Android Studio calls them). Multipreview annotations like `@PreviewLightDark` will need to be added there.
+- `buildUponDefaultConfig = true`: detekt starts from its [default config](https://github.com/detekt/detekt/blob/main/detekt-core/src/main/resources/default-detekt-config.yml). Our config files contain **only our changes**, each with a comment explaining why.
+- **Two config files.** detekt validates its config and rejects a `Compose:` section when the Compose rules plugin isn't applied ("Property 'Compose' is misspelled or does not exist"), so the config is split:
+  - `config/detekt/detekt.yml`: changes for every module (none yet).
+  - `config/detekt/detekt-compose.yml`: the Compose rules and the Compose exceptions, for modules that apply `detektPlugins(libs.compose.rules.detekt)`.
+
+  `:app` lists both in `config.setFrom(…)`; detekt merges them in order, so later files override earlier ones. `:core:color` lists only the first.
+- **Our changes so far** (in `detekt-compose.yml`): `FunctionNaming` ignores `@Composable` functions (PascalCase names), and `UnusedPrivateFunction` ignores `@Preview` functions (they must be private, and only Android Studio calls them). Multipreview annotations like `@PreviewLightDark` will need to be added there.
 - **The Compose rules** ([docs](https://mrmans0n.github.io/compose-rules/detekt/)) are off unless listed, so the `Compose:` section lists every rule of version 0.6.8. When updating compose-rules, compare that list with the new docs: detekt rejects config keys it doesn't know.
 - **Tasks.** detekt has several tasks:
   - `detekt`: no type resolution, so it finds less.
@@ -170,7 +194,7 @@ The targets name the folders explicitly (`*/src/**/*.kt`, `*/*/src/**/*.kt`, …
   - `detektTest`: all test variants, with type resolution.
   - `detekt<Variant>`: one variant, with type resolution.
 
-  `check` normally runs `detekt`. `app/build.gradle.kts` changes it to run `detektMain` and `detektTest`, because type resolution finds more, and some Compose rules need it.
+  `check` normally runs `detekt`. Each module's build file changes it to run `detektMain` and `detektTest`, because type resolution finds more, and some Compose rules need it.
 - **Known warning**: "Deprecated Gradle features were used" comes from the detekt plugin itself (`Configuration.setVisible`, removed in Gradle 11), not from our scripts.
 
 ### Android Lint
@@ -190,6 +214,7 @@ Prefer fixing the code. When a rule really doesn't fit, suppress it for that sin
 ./gradlew assembleDebug      # build a debug APK
 ./gradlew installDebug       # build and install on the connected phone
 ./gradlew test               # run JVM unit tests
+./gradlew :core:color:test   # run one module's tests (the report is in core/color/build/reports/tests/)
 ./gradlew spotlessApply      # format the code
 ./gradlew check              # all verification tasks: unit tests, detekt, lint, formatting
 ./gradlew dependencies --configuration releaseRuntimeClasspath   # what the release app ships
