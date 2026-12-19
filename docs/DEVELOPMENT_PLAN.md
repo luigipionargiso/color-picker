@@ -1,6 +1,6 @@
 # Development Plan
 
-> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2026-11-17.
+> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2026-12-19.
 
 ## Phases
 
@@ -28,12 +28,13 @@
 | 4 | **Build setup cleanup**: latest stable versions (Kotlin 2.4.21, Compose BOM 2026.09.00, Gradle 9.9.1), SDK 37, Java 17 toolchain, R8 on the whole app, parallel builds + build cache, remove template leftovers | Claude | 1 | ✅ 2026-11-17 |
 | 5 | **Code quality tools**: Spotless + ktlint, detekt + Compose rules, Android Lint, `.editorconfig`. Recorded in [BUILD.md](BUILD.md#code-quality) | Claude | 2 | ✅ 2026-11-24 |
 | 6 | **CI**: GitHub Actions on every PR and push to `main` (formatting, detekt, lint, unit tests, debug build); protect `main` (PR + green CI required). Recorded in [CI.md](CI.md) | Claude writes the workflow; developer sets branch protection | 2 | ✅ 2026-11-24 |
-| 7 | **`:core:color` module** (pure Kotlin): first function (HEX parsing) and first unit test | Developer, guided | 3 | |
+| 7 | **`:core:color` module** (pure Kotlin): first function (HEX parsing) and first unit test. `Rgb` with `fromHexOrNull`/`toHex`, 29 tests; recorded in [BUILD.md](BUILD.md#corecolorbuildgradlekts-the-color-module) | Developer, guided | 3 | ✅ 2026-12-19 |
 | 8 | **Architecture skeleton**: Hilt, package structure, Navigation 3 with a placeholder for every screen | Claude boilerplate; developer writes one placeholder screen | 4 | |
 | 9 | **Theme foundation**: bundled Inter, neutral light/dark color schemes with ink accent, typography with tabular figures, shapes; dynamic color off; XML launch theme follows dark mode | Claude; developer reviews in previews | 4 | |
 | 10 | **Docs**: README, decision log entries in the spec, this plan's status | Claude | each PR | |
 
 Notes carried forward:
+- **Convention plugins** (`build-logic`): move the shared module setup (detekt, toolchain, tests) out of the module build files when the `:feature:*` modules arrive.
 - **Phase 4**: decide the backup rules (`allowBackup` is on with empty rules: palettes probably yes, photo copies no).
 
 Each step gets a short, detailed plan (exact commands/files) agreed right before it is executed.
