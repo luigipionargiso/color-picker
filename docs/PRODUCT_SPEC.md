@@ -260,3 +260,4 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 2026-11-30 | Name & similar: the three link rows become a "View on color.pizza ↗" chip beside the match chip and an actions row (*Add to palette* filled with the named color, *Color values*), so similar colors appear sooner. |
 | 2026-11-30 | Picker: the sample chip reads "Sample 3×3"; the faint "Values" hint on the Your color card is removed. Secondary text on colors must still reach 4.5:1. |
 | 2026-11-30 | Picker: the named card's footer becomes "Explore" with four colors from Name & similar, light to dark; the complement was left out so it doesn't compete with the picked color. |
+| 2026-12-19 | `:core:color` started: `Rgb` (8-bit sRGB) with `fromHexOrNull` (`#RRGGBB` or `#RGB`, `#` optional, case-insensitive; `null` when invalid; no alpha) and `toHex` (`#RRGGBB`, uppercase). Pure Kotlin modules use JUnit 6 + Truth and explicit API mode. |
