@@ -36,7 +36,6 @@
 Notes carried forward:
 - **Convention plugins** (`build-logic`): move the shared module setup (detekt, toolchain, tests) out of the module build files when the `:feature:*` modules arrive.
 - **Phase 4**: decide the backup rules (`allowBackup` is on with empty rules: palettes probably yes, photo copies no).
-- **Penpot (pending, Penpot was offline on 2026-12-20)**: apply the adopted halo crosshair and the magnifier's outer line to every Picker board (02, 03, the state boards, "Dark test – 02 Picker" and the special-image boards), keeping each board's crosshair position and layer order; rename the two crosshair boards from "(proposal)" to "(adopted)"; then decide whether to keep the halo Picker board, which now repeats the fully transparent sample board.
 - **Phase 4, test images for the Picker's image input** ([spec §7](PRODUCT_SPEC.md#image-input)): a transparent PNG and WebP with semi-transparent and fully transparent pixels (stored colors other than black), a Display P3 photo (e.g. from an iPhone), an Ultra HDR photo (e.g. from a recent Pixel), an HDR AVIF or HEIF (HLG/PQ), a 16-bit PNG and a 10-bit HEIF. Run them on Android 14+ and on an older version (no HDR detection there).
 
 Each step gets a short, detailed plan (exact commands/files) agreed right before it is executed.
