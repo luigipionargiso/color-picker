@@ -1,6 +1,6 @@
 # Development Plan
 
-> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2026-12-19.
+> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2026-12-20.
 
 ## Phases
 
@@ -9,8 +9,8 @@
 | 0 | Environment setup (Android Studio, SDK, Git, `gh`, phone debugging) | ✅ Done (2026-11-10) |
 | 1 | Product & design (scope, screens, low-fi wireframes, visual direction, [spec](PRODUCT_SPEC.md)) | ✅ Done (2026-11-14) |
 | 2 | Project skeleton (repo, Android project, quality tools, CI, `:core:color`, architecture, theme) | ▶️ In progress |
-| 3 | Color engine (`:core:color`): conversions, distances, names, harmonies, dominant colors, tests | ⏳ |
-| 4 | Features: camera, picker, color values, name & similar, palettes, history, settings | ⏳ |
+| 3 | Color engine (`:core:color`): conversions (incl. wide-gamut color spaces and a wide-color type with alpha), OKLCH gamut mapping, distances, names, named ramps & complements, dominant colors, tests | ⏳ |
+| 4 | Features: camera, picker (incl. image input for transparent, HDR and wide-color images), color values, name & similar, palettes, history, settings | ⏳ |
 | 5 | Polish: animations, accessibility, adaptive layouts, screenshot tests, Baseline Profile | ⏳ |
 | 6 | Release prep: name & icon, signing, R8, privacy policy, store listing, closed test (12 testers × 14 days), production | ⏳ |
 | 7 | Post-launch: vitals, updates, 1.1 (comparison + grey-card calibration) | ⏳ |
@@ -36,5 +36,7 @@
 Notes carried forward:
 - **Convention plugins** (`build-logic`): move the shared module setup (detekt, toolchain, tests) out of the module build files when the `:feature:*` modules arrive.
 - **Phase 4**: decide the backup rules (`allowBackup` is on with empty rules: palettes probably yes, photo copies no).
+- **Penpot (pending, Penpot was offline on 2026-12-20)**: apply the adopted halo crosshair and the magnifier's outer line to every Picker board (02, 03, the state boards, "Dark test – 02 Picker" and the special-image boards), keeping each board's crosshair position and layer order; rename the two crosshair boards from "(proposal)" to "(adopted)"; then decide whether to keep the halo Picker board, which now repeats the fully transparent sample board.
+- **Phase 4, test images for the Picker's image input** ([spec §7](PRODUCT_SPEC.md#image-input)): a transparent PNG and WebP with semi-transparent and fully transparent pixels (stored colors other than black), a Display P3 photo (e.g. from an iPhone), an Ultra HDR photo (e.g. from a recent Pixel), an HDR AVIF or HEIF (HLG/PQ), a 16-bit PNG and a 10-bit HEIF. Run them on Android 14+ and on an older version (no HDR detection there).
 
 Each step gets a short, detailed plan (exact commands/files) agreed right before it is executed.

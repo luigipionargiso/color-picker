@@ -1,6 +1,6 @@
 # Product Spec — Color Picker (working title)
 
-> Living document. Last updated: 2026-11-30. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
+> Living document. Last updated: 2026-12-20. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
 
 ## 1. Vision
 
@@ -50,6 +50,7 @@ An Android **color picker for artists and designers**. Point the camera at anyth
 - **Fixed center crosshair**: the photo moves underneath it; the color under the crosshair is the picked color. The photo can be panned past its edges so every pixel can reach the crosshair.
 - **Tap-to-jump**: tapping a spot animates it to the crosshair.
 - **Magnifier**: a fixed magnifier directly above the crosshair shows the surrounding pixels enlarged, with the sample area outlined.
+- **Crosshair and magnifier look**: they must stay visible on any photo, so each has a light and a dark edge (§8). The crosshair's ring, dot and ticks are white with a 1px ink 60% edge on both sides; the magnifier has a white border and a 1px ink 30% outer line.
 - **Sample size chip**: labelled with the current size, e.g. "Sample 3×3". Tapping it lists 1 pixel, average of 3×3, average of 5×5.
 - **Save photo**: a download icon in the top bar, only for photos taken with the app's camera (gallery photos are already on the phone).
   - Saves the shot as taken (full frame, no crosshair or balloons, no location data) to `Pictures/Color Picker`.
@@ -64,8 +65,25 @@ An Android **color picker for artists and designers**. Point the camera at anyth
   - **Collapsed ("Option A")**: one row with the picked swatch, HEX as the main line and "≈ ● Name" below, Copy, Add. The user swipes down to collapse and up to expand.
 - **After *Add to palette***: a snackbar above the sheet, "Added to <palette> · View". *View* opens that palette in the editor; Back returns to the Picker with the photo still there.
 
+#### Special images (transparent, HDR, wide color)
+How the pixels are read is in §7 ("Image input"); this is what the user sees.
+- **Transparent images** (PNG, WebP… with an alpha channel):
+  - The photo and the magnifier show a **checkerboard** where pixels are transparent (fixed colors, the same in both themes; §8).
+  - The picked color is the pixel's color **with the alpha removed**, so a logo edge at 50% gives the full logo color. HEX, name and everything else use that solid color.
+  - The Your color card shows an **"Alpha N%" chip** when the alpha is below 100%.
+  - **Fully transparent samples follow the same rule**: the color is the one the file stores under the transparent pixels (it depends on the app that made the file, e.g. `#FFFFFF`), with "Alpha 0%", and the name card names that color. Nothing is forced to black.
+- **HDR photos** (Ultra HDR with a gain map, or HDR transfer curves such as HLG/PQ):
+  - An **"HDR" chip** in the image area, never on the swatch.
+  - Picking uses the standard (SDR) image and ignores the gain map. No gain value is shown.
+  - Detection needs Android 14+; on older versions the photo is treated as a normal photo, without the chip.
+- **Wide-gamut photos** (e.g. Display P3):
+  - A **"Wide color · <color space>" chip** in the image area whenever the image is wide gamut, even when the picked color fits sRGB.
+  - The swatch always shows the color converted to sRGB. No badge on the swatch and no split swatch (it would look different on different phones). The real values are on Color values (§5.3).
+- **Image info chips**: placed in the image area so they never overlap the balloons (bottom left in the wireframes); tapping a chip opens a short explanation sheet. HDR and wide color can appear together.
+
 ### 5.3 Understanding a color
 - **Color values** (from the swatch card): HEX, RGB, HSL, HSV, CMYK, CIELAB, OKLCH, each copyable with a tap. **Contrast (WCAG)** of black and white text on the color, with the AA/AAA grade shown as a neutral badge. Color values is the place for information about a color.
+  - **Picks from a wide-gamut photo**: the top card reads "Your color · converted to sRGB". A first section, **"In the photo · <color space>"**, lists the real values: the color-space values (e.g. P3 `0.349, 0.978, 0.512`, copied as CSS `color(display-p3 …)`) and the real OKLCH. When the color doesn't fit in sRGB, the section has an **"Outside sRGB"** badge and a caption explaining the conversion (same lightness and hue, less chroma, with the ΔE). The usual list follows as **"Converted to sRGB"**. When the color fits sRGB, the same sections appear without badge and caption.
 - **Name & similar** (from the named-color card; one scrolling screen) is the place to **discover named colors**: every card is a real color from the name list and opens its own Name & similar screen.
   - Top swatch, depending on whether there is a **"your color"** that differs from the named color:
     - **yes** (arriving from the Picker, History, or a picked / typed color in a palette): split swatch, *your color* vs *the named color*, and a match chip (e.g. "very close match");
@@ -147,6 +165,17 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
 
 **Match chip thresholds (proposal, ΔE in OKLab ×100)**: < 1 "very close match", < 2.5 "close match", < 5 "similar", otherwise "nearest available name".
 
+### Image input
+How the Picker reads pixels from any photo (what the user sees is in §5.2, "Special images").
+- **Keep the original**: the decoded image keeps its own color space (a P3 photo stays P3) and its alpha. Only the sampled pixels are converted (at most 25 for 5×5), never the whole image.
+- **Images with alpha** are also decoded **un-premultiplied** for sampling. Android's default bitmaps store the color multiplied by the alpha: fully transparent pixels lose their color (they read as `0,0,0`) and low alphas lose precision. Android can't draw an un-premultiplied bitmap, so the screen uses the normal copy. Opaque photos need only one decode.
+- **A sample** is the original color (in a wide color space, as `Double`s) plus its alpha. The 3×3/5×5 average is weighted by alpha (so the hidden colors of transparent pixels don't leak in), computed in floating point and rounded once at the end.
+- **The main color** is opaque 8-bit sRGB, because HEX and the names datasets are 8-bit sRGB. It drives HEX, the name, contrast and everything else.
+- **Gamut mapping**: a color outside sRGB is brought inside by **reducing chroma in OKLCH**, keeping lightness and hue (the same method as the complements). Per-channel clipping, Android's default, can shift the hue.
+- **More than 8 bits** (10-bit HEIF, 16-bit PNG, AVIF): rounded to 8 bits at the end; the error (at most ½/255 per channel) is invisible.
+- **HDR**: Ultra HDR photos use the SDR base image and ignore the gain map; images with HDR transfer curves (HLG/PQ) are tone-mapped by Android's decoder.
+- **In code**: `Rgb` in `:core:color` stays opaque 8-bit sRGB. A wide-color type (e.g. OKLab + alpha as `Double`s) and the OKLCH gamut mapping come in Phase 3.
+
 ## 8. Visual direction
 
 - **Mood**: calm and minimal; the picked colors are the only strong color on screen.
@@ -164,16 +193,19 @@ All conversion and color math lives in a pure-Kotlin `:core:color` module with u
   - **One word per thing**: the closest named colors are called *Similar* on Name & similar. The Picker's footer is *Explore*, because it opens the whole screen, not just that row.
   - **Row order, per screen**: lists of picks (History, collapsed Picker sheet) lead with the HEX and show "≈ name" below; palettes lead with the name (exact, or "≈ closest name") and show the HEX below.
   - **Swatch shape**: a standalone color is a rounded square (radius 12 at 48dp). Small overlapping previews on a row (menu dots, the Picker's Explore dots) and the balloons on the photo are circles.
+- **Overlays on photos** (crosshair, magnifier, balloons, image chips) must work on any photo, light, dark or transparent: each carries both a light and a dark edge, or sits on its own dark pill. The crosshair is white with a 1px ink 60% edge on both sides (a soft shadow alone disappears on white).
+- **Transparency checkerboard**: white and #CCCCCC squares (16dp on the photo; one square per enlarged pixel in the magnifier). Fixed colors, the same in both themes, so a transparent image never takes on the theme's background.
 
 **Design files**: mid-fi wireframes in the project's private Penpot file "Wireframes", edited through the official Penpot MCP:
 - **Foundations**: library colors, Inter type styles, components, icon sheet, and the "Spec – Suggestion balloon" board.
-- **Screens v4**, laid out in rows (Screens, States, Reference, Archive): 01 Camera, 02/03 Picker (expanded/collapsed), 04 Color values, 05 Name & similar, 06 Palettes, 07 Palette editor, 08 History, 09 Menu, each with a note; state boards for the Picker snackbar, the saved photo and Name & similar opened from a card (single swatch, ✕); the color card contrast rule board; a quick dark-theme test (Picker, Name & similar, Palettes; not adopted as final colors); older Name & similar versions (v1, v2) kept for comparison.
+- **Screens v4**, laid out in rows (Screens, States, Reference, Archive): 01 Camera, 02/03 Picker (expanded/collapsed), 04 Color values, 05 Name & similar, 06 Palettes, 07 Palette editor, 08 History, 09 Menu, each with a note; state boards for the Picker snackbar, the saved photo and Name & similar opened from a card (single swatch, ✕); the color card contrast rule board; special-image states (Picker with a transparent image, a fully transparent sample, an HDR + wide-color photo; Color values for a wide-color pick outside sRGB) and the crosshair comparison (current vs halo); a quick dark-theme test (Picker, Name & similar, Palettes; not adopted as final colors); older Name & similar versions (v1, v2) kept for comparison.
+- **Pending Penpot update** (Penpot was offline on 2026-12-20): the adopted halo crosshair and magnifier outline are drawn only on the crosshair boards so far; every other Picker board (02, 03, state boards, dark test, special-image boards) still shows the old crosshair. The two crosshair boards are still named "(proposal)".
 
 The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for now; the look is refined directly in Compose.
 
 ## 9. Non-functional requirements
 
-- **Performance**: camera ready < 1s after launch on a mid-range phone (reference: moto g54 5G); suggestions computed in the background without blocking the UI; nearest-name lookup < 50ms.
+- **Performance**: camera ready < 1s after launch on a mid-range phone (reference: moto g54 5G); suggestions computed in the background without blocking the UI; nearest-name lookup < 50ms. Memory to check on the reference phone: images with alpha are decoded twice (§7), and 10/16-bit images decode to a 16-bit-per-channel format (twice the memory of 8-bit).
 - **Accessibility**: WCAG AA text contrast, TalkBack labels (including spoken color names), 48dp touch targets, supports font scaling.
 - **Privacy**: no tracking, no network calls in 1.0 (the color.pizza link opens the browser). The app stores no photos on its own: a photo is held in memory only while the Picker is open. It reaches the gallery only if the user taps *Save photo*, and is then not tracked by the app (History stays colors only).
 - **Localization**: English at launch; Italian as a candidate second language. (Color names and taglines are English-only.)
@@ -191,6 +223,7 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 - **Palette contrast matrix** (WCAG contrast of every pair).
 - **Tonal scale generator** (50–900 scale in OKLCH) with export.
 - **Gradients** interpolated in OKLCH.
+- **Pick from a video**: choose a video in the Photo Picker, find the frame with a proper scrubber (play/pause, frame-by-frame steps, a thumbnail strip), then pick from it in the normal Picker. A frame is just another image (§7). Main risks, all about color accuracy: HDR video (most phones record 10-bit HLG/HDR10) must be tone-mapped and devices differ; video stores less color (4:2:0 chroma subsampling) and is heavily compressed; the YUV → RGB conversion must use the right standard and range. Until then, a screenshot of a paused video works in the gallery flow.
 
 ### To study
 - **Paint mixing suggestions**: "mix these 2–3 pigments to get this color". Study topics: libraries and pigment data with licenses compatible with an open-source app, solving from target color to recipe, realistic accuracy (paint brands, lighting, camera). Outcome: a go/no-go report, possibly with a prototype.
@@ -207,6 +240,8 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 - **Keep source photos (opt-in)**: keep only photos a color was picked from, as a private 2048px copy with location data removed, excluded from backup and deleted with history. Would bring back History thumbnails and reopening a photo at the picked spot.
 - **Save photo as a text button**: label the Picker's download icon "Save photo", either in the top bar (needs about 390dp of width) or as a pill on the photo's corner.
 - **Exact ramps on Color values**: tints, shades or a tonal ramp of the exact picked color (not snapped to names).
+- **Wide-color values in palettes**: keep a pick's real (wide-gamut) value next to its sRGB value, so pro exports can write CSS `oklch()` or `color(display-p3 …)`.
+- **Gamut overlay** on the Picker: a toggle that highlights the parts of a wide-color photo outside sRGB.
 
 ## 11. Open questions
 
@@ -221,6 +256,9 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 7 | Crash reporting in 1.0? | Play Console vitals need no extra code; Crashlytics would add a network dependency (conflicts with §4). |
 | 8 | What does the Camera's gallery button show? | The 2026-11-12 plan ("last photo used in the app") needs a stored photo, which conflicts with the 2026-11-27 decision. Options: a plain gallery icon, or one tiny thumbnail of the last photo as the only stored image. |
 | 9 | Named ramps: port the dittoTones code or reimplement it? | Check the license of the names.color.pizza / dittoTones code before reusing it; credit it in About either way. |
+| 10 | Where else does a transparent pick show its alpha? | Decided so far: the Your color card's "Alpha N%" chip. Still open: the collapsed sheet row, Color values (e.g. `#RRGGBBAA`, `rgba()`), History and palettes. |
+| 11 | Average the 3×3/5×5 sample in linear light or in sRGB values? | Linear light is physically more correct; for small samples the difference is tiny. Decide in Phase 3. |
+| 12 | Wording of the image info chips and their explanation sheets | Wireframes use "HDR" and "Wide color · Display P3"; the chip should name the color space Android reports. |
 
 ## 12. Decision log
 
@@ -261,3 +299,9 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 2026-11-30 | Picker: the sample chip reads "Sample 3×3"; the faint "Values" hint on the Your color card is removed. Secondary text on colors must still reach 4.5:1. |
 | 2026-11-30 | Picker: the named card's footer becomes "Explore" with four colors from Name & similar, light to dark; the complement was left out so it doesn't compete with the picked color. |
 | 2026-12-19 | `:core:color` started: `Rgb` (8-bit sRGB) with `fromHexOrNull` (`#RRGGBB` or `#RGB`, `#` optional, case-insensitive; `null` when invalid; no alpha) and `toHex` (`#RRGGBB`, uppercase). Pure Kotlin modules use JUnit 6 + Truth and explicit API mode. |
+| 2026-12-20 | Image input (§7): images keep their own color space and alpha; only sampled pixels are converted; images with alpha get an extra un-premultiplied decode for sampling; the main color is opaque 8-bit sRGB; out-of-sRGB colors are mapped by reducing chroma in OKLCH; more than 8 bits is rounded at the end. |
+| 2026-12-20 | Transparent images: checkerboard behind the photo and in the magnifier; the picked color is the pixel color with the alpha removed (alpha-weighted average); "Alpha N%" chip on the Your color card; fully transparent samples follow the same rule (stored color, not forced to black). |
+| 2026-12-20 | HDR photos: "HDR" chip in the image area; picking ignores the gain map; no gain value shown. |
+| 2026-12-20 | Wide-gamut photos: a chip in the image area whenever the image is wide gamut; the swatch shows the sRGB conversion with no badge and no split swatch; Color values shows the real values and the converted ones in separate, labeled sections, with "Outside sRGB" when the color doesn't fit. |
+| 2026-12-20 | Picker crosshair: halo version adopted (white with a 1px ink 60% edge on both sides; magnifier with a 1px ink 30% outer line), because the old shadowed crosshair disappeared on white and transparent areas. |
+| 2026-12-20 | Picking from a video moves to a later release, with a full scrubber (play/pause, frame steps). |
