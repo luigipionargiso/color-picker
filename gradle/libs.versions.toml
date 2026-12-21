@@ -12,6 +12,12 @@ espressoCore = "3.7.0"
 # Tests in pure Kotlin modules (JUnit 6 = JUnit Jupiter on the JUnit Platform)
 junitJupiter = "6.1.3"
 truth = "1.4.5"
+hilt = "2.61"
+# KSP runs annotation processors (Hilt). Its versions no longer follow Kotlin's: 2.3.x supports Kotlin 2.2.10+.
+ksp = "2.3.16"
+navigation3 = "1.2.2"
+lifecycle = "2.11.1"
+kotlinxSerialization = "1.13.0"
 # Code quality tools (development only, not shipped in the app)
 spotless = "8.11.0"
 ktlint = "1.8.0"
@@ -40,8 +46,18 @@ junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform
 truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 compose-rules-detekt = { group = "io.nlopez.compose.rules", name = "detekt", version.ref = "composeRules" }
 
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" }
+androidx-lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
