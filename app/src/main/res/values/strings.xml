@@ -1,3 +1,23 @@
 <resources>
     <string name="app_name">Color Picker</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+
+    <!-- Screen titles (docs/PRODUCT_SPEC.md §5) -->
+    <string name="camera_title">Camera</string>
+    <string name="picker_title">Picker</string>
+    <string name="color_values_title">Color values</string>
+    <string name="name_similar_title">Name &amp; similar</string>
+    <string name="palettes_title">Palettes</string>
+    <string name="palette_editor_title">Palette editor</string>
+    <string name="history_title">History</string>
+    <string name="settings_title">Settings</string>
+    <string name="about_title">About &amp; licenses</string>
+
+    <!-- Placeholder screens (Phase 2 skeleton) -->
+    <string name="placeholder_note">Placeholder: this screen is built in a later step.</string>
+    <string name="placeholder_color">Color %1$s</string>
+    <string name="placeholder_similar_color">Similar color %1$s</string>
+    <string name="placeholder_palette">Palette %1$d</string>
 </resources>

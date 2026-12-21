@@ -2,6 +2,12 @@
 # Only modules that also apply the Compose rules plugin (`detektPlugins`) may use this file:
 # detekt rejects the `Compose:` section when the plugin is missing.
 
+complexity:
+  LongParameterList:
+    # Composables take `modifier: Modifier = Modifier` and other optional parameters by convention.
+    # Parameters with defaults don't burden callers, so only required ones count (max 5).
+    ignoreDefaultParameters: true
+
 naming:
   FunctionNaming:
     # Composable functions are named like types (PascalCase), e.g. `ColorSwatch()`.
