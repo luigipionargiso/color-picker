@@ -3,12 +3,16 @@ package io.github.luigipionargiso.colorpicker.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.luigipionargiso.colorpicker.feature.about.AboutScreen
 import io.github.luigipionargiso.colorpicker.feature.camera.CameraScreen
+import io.github.luigipionargiso.colorpicker.feature.colorvalues.ColorValuesScreen
 import io.github.luigipionargiso.colorpicker.feature.history.HistoryScreen
 import io.github.luigipionargiso.colorpicker.feature.namesimilar.NameAndSimilarScreen
 import io.github.luigipionargiso.colorpicker.feature.palettes.PaletteEditorScreen
@@ -41,52 +45,82 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = entryProvider {
-            entry<CameraRoute> {
-                CameraScreen(
-                    onOpenPicker = { backStack.add(PickerRoute) },
-                    onOpenPalettes = { backStack.add(PalettesRoute) },
-                    onOpenHistory = { backStack.add(HistoryRoute) },
-                    onOpenSettings = { backStack.add(SettingsRoute) },
-                    onOpenAbout = { backStack.add(AboutRoute) }
-                )
-            }
-            entry<PickerRoute> {
-                PickerScreen(
-                    onOpenColorValues = { hex -> backStack.add(ColorValuesRoute(hex)) },
-                    onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
-                    onBack = goBack
-                )
-            }
-            entry<NameAndSimilarRoute> { route ->
-                NameAndSimilarScreen(
-                    hex = route.hex,
-                    onOpenColorValues = { hex -> backStack.add(ColorValuesRoute(hex)) },
-                    onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
-                    onBack = goBack
-                )
-            }
-            entry<PalettesRoute> {
-                PalettesScreen(
-                    onOpenPalette = { id -> backStack.add(PaletteEditorRoute(id)) },
-                    onBack = goBack
-                )
-            }
-            entry<PaletteEditorRoute> { route ->
-                PaletteEditorScreen(
-                    paletteId = route.paletteId,
-                    onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
-                    onBack = goBack
-                )
-            }
-            entry<HistoryRoute> {
-                HistoryScreen(
-                    onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
-                    onBack = goBack
-                )
-            }
-            entry<SettingsRoute> { SettingsScreen(onBack = goBack) }
-            entry<AboutRoute> { AboutScreen(onBack = goBack) }
-            // ColorValuesRoute: your screen goes here.
+            colorEntries(backStack, goBack)
+            paletteEntries(backStack, goBack)
+            menuEntries(backStack, goBack)
         }
     )
+}
+
+/** Picking a color and exploring it. */
+private fun EntryProviderScope<NavKey>.colorEntries(
+    backStack: NavBackStack<NavKey>,
+    goBack: () -> Unit
+) {
+    entry<CameraRoute> {
+        CameraScreen(
+            onOpenPicker = { backStack.add(PickerRoute) },
+            onOpenPalettes = { backStack.add(PalettesRoute) },
+            onOpenHistory = { backStack.add(HistoryRoute) },
+            onOpenSettings = { backStack.add(SettingsRoute) },
+            onOpenAbout = { backStack.add(AboutRoute) }
+        )
+    }
+    entry<PickerRoute> {
+        PickerScreen(
+            onOpenColorValues = { hex -> backStack.add(ColorValuesRoute(hex)) },
+            onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
+            onBack = goBack
+        )
+    }
+    entry<ColorValuesRoute> { route ->
+        ColorValuesScreen(
+            hex = route.hex,
+            onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
+            onBack = goBack
+        )
+    }
+    entry<NameAndSimilarRoute> { route ->
+        NameAndSimilarScreen(
+            hex = route.hex,
+            onOpenColorValues = { hex -> backStack.add(ColorValuesRoute(hex)) },
+            onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
+            onBack = goBack
+        )
+    }
+}
+
+/** Palettes and their editor. */
+private fun EntryProviderScope<NavKey>.paletteEntries(
+    backStack: NavBackStack<NavKey>,
+    goBack: () -> Unit
+) {
+    entry<PalettesRoute> {
+        PalettesScreen(
+            onOpenPalette = { id -> backStack.add(PaletteEditorRoute(id)) },
+            onBack = goBack
+        )
+    }
+    entry<PaletteEditorRoute> { route ->
+        PaletteEditorScreen(
+            paletteId = route.paletteId,
+            onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
+            onBack = goBack
+        )
+    }
+}
+
+/** The other screens of the ☰ menu. */
+private fun EntryProviderScope<NavKey>.menuEntries(
+    backStack: NavBackStack<NavKey>,
+    goBack: () -> Unit
+) {
+    entry<HistoryRoute> {
+        HistoryScreen(
+            onOpenNameAndSimilar = { hex -> backStack.add(NameAndSimilarRoute(hex)) },
+            onBack = goBack
+        )
+    }
+    entry<SettingsRoute> { SettingsScreen(onBack = goBack) }
+    entry<AboutRoute> { AboutScreen(onBack = goBack) }
 }
