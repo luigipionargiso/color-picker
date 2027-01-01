@@ -82,7 +82,8 @@ How the pixels are read is in §7 ("Image input"); this is what the user sees.
 - **Image info chips**: placed in the image area so they never overlap the balloons (bottom left in the wireframes); tapping a chip opens a short explanation sheet. HDR and wide color can appear together.
 
 ### 5.3 Understanding a color
-- **Color values** (from the swatch card): HEX, RGB, HSL, HSV, CMYK, CIELAB, OKLCH, each copyable with a tap. **Contrast (WCAG)** of black and white text on the color, with the AA/AAA grade shown as a neutral badge. Color values is the place for information about a color.
+- **Color values** (from the swatch card, or from Name & similar): HEX, RGB, HSL, HSV, CMYK, CIELAB, OKLCH, each copyable with a tap. **Contrast (WCAG)** of black and white text on the color, with the AA/AAA grade shown as a neutral badge. Color values is the place for information about a color.
+  - The top card shows the color with its HEX and an **"≈ closest name ›"** chip, which opens Name & similar for that color.
   - **Picks from a wide-gamut photo**: the top card reads "Your color · converted to sRGB". A first section, **"In the photo · <color space>"**, lists the real values: the color-space values (e.g. P3 `0.349, 0.978, 0.512`, copied as CSS `color(display-p3 …)`) and the real OKLCH. When the color doesn't fit in sRGB, the section has an **"Outside sRGB"** badge and a caption explaining the conversion (same lightness and hue, less chroma, with the ΔE). The usual list follows as **"Converted to sRGB"**. When the color fits sRGB, the same sections appear without badge and caption.
 - **Name & similar** (from the named-color card; one scrolling screen) is the place to **discover named colors**: every card is a real color from the name list and opens its own Name & similar screen.
   - Top swatch, depending on whether there is a **"your color"** that differs from the named color:
@@ -139,6 +140,7 @@ flowchart TD
     AddSheet -->|snackbar View| Editor
     Name -->|any card| Name
     Name -->|Color values| Values
+    Values -->|≈ closest name chip| Name
     Name -->|Add to palette| AddSheet
     Name -->|View on color.pizza| Browser["System browser"]
     Palettes --> Editor["Palette editor"]
@@ -304,3 +306,5 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 2026-12-20 | Wide-gamut photos: a chip in the image area whenever the image is wide gamut; the swatch shows the sRGB conversion with no badge and no split swatch; Color values shows the real values and the converted ones in separate, labeled sections, with "Outside sRGB" when the color doesn't fit. |
 | 2026-12-20 | Picker crosshair: halo version adopted (white with a 1px ink 60% edge on both sides; magnifier with a 1px ink 30% outer line), because the old shadowed crosshair disappeared on white and transparent areas. |
 | 2026-12-20 | Picking from a video moves to a later release, with a full scrubber (play/pause, frame steps). |
+| 2027-01-01 | Architecture skeleton: one activity, packages by feature, Hilt, Navigation 3 with serializable routes. Screens get navigation lambdas and never touch the back stack. Details in [ARCHITECTURE.md](ARCHITECTURE.md). |
+| 2027-01-01 | Color values links to Name & similar through the "≈ closest name" chip. It was already in the Penpot wireframe; the spec now says so too. |

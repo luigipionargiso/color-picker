@@ -27,6 +27,7 @@ Kotlin, Jetpack Compose with Material 3, MVVM with unidirectional data flow, Hil
 | [Product spec](docs/PRODUCT_SPEC.md) | Scope, screens, navigation, color data, roadmap, decision log |
 | [Development plan](docs/DEVELOPMENT_PLAN.md) | Phases and current progress |
 | [Tech stack](docs/TECH_STACK.md) | Libraries, tooling, engineering practices |
+| [Architecture](docs/ARCHITECTURE.md) | Packages, navigation, how to add a screen |
 | [Build setup](docs/BUILD.md) | Gradle files, code quality tools, useful commands |
 | [CI](docs/CI.md) | GitHub Actions workflow and the rules on `main` |
 | [Naming](docs/NAMING.md) | App name candidates |

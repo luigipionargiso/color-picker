@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object CameraRoute : NavKey
 
-/** Picker. It will receive the photo to pick from in Phase 3. */
+/** Picker. It will receive the photo to pick from in Phase 4. */
 @Serializable
 data object PickerRoute : NavKey
 

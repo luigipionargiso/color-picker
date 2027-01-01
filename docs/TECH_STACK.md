@@ -1,6 +1,6 @@
 # Tech Stack & Tooling
 
-> Approved 2026-11-09, updated 2026-12-19. Exact library versions live in `gradle/libs.versions.toml` (latest stable at setup time; the one exception is detekt, see below).
+> Approved 2026-11-09, updated 2027-01-01. Exact library versions live in `gradle/libs.versions.toml` (latest stable at setup time; the one exception is detekt, see below).
 
 ## App
 
@@ -18,11 +18,11 @@
 | Image loading | **Coil 3** | Kotlin/Compose-native |
 | Color science | Own pure-Kotlin **`:core:color`** module: RGB/HEX/HSL/HSV/CMYK/CIELAB/OKLab/OKLCH, ΔE, nearest-name lookup, dominant colors, harmonies, contrast | Core of the app, 100% unit-testable |
 | Color names | `color-name-list` + taglines from `color-name-api`, bundled | Offline; MIT, attribution required |
-| Serialization | **kotlinx.serialization** | Datasets and palette export |
+| Serialization | **kotlinx.serialization** | Navigation routes, datasets and palette export |
 | Font | **Inter** (bundled, SIL Open Font License) | Visual direction; tabular figures for values |
 | SDK levels | `minSdk 26`, `compileSdk`/`targetSdk` = latest (37 at setup) | ~97% of devices; Play requires a recent target |
 
-**Modules**: `app` (organized by feature/layer packages) + pure-Kotlin `:core:color`. Further split into `:feature:*` modules later, as an explicit learning step.
+**Modules**: `app` (organized by feature/layer packages) + pure-Kotlin `:core:color`. Further split into `:feature:*` modules later, as an explicit learning step. Details in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Engineering practices
 
