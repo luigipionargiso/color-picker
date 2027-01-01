@@ -1,6 +1,6 @@
 # Development Plan
 
-> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2026-12-20.
+> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2027-01-01.
 
 ## Phases
 
@@ -17,7 +17,7 @@
 
 ## Phase 2 — Project skeleton
 
-**Done when**: the app opens on the phone and navigates between placeholder screens, `./gradlew check` passes locally, all 4 pull requests are merged with green CI.
+**Done when**: the app opens on the phone and navigates between placeholder screens, `./gradlew check` passes locally, all 5 pull requests are merged with green CI.
 
 | # | Step | Who | PR | Status |
 |---|---|---|---|---|
@@ -29,8 +29,8 @@
 | 5 | **Code quality tools**: Spotless + ktlint, detekt + Compose rules, Android Lint, `.editorconfig`. Recorded in [BUILD.md](BUILD.md#code-quality) | Claude | 2 | ✅ 2026-11-24 |
 | 6 | **CI**: GitHub Actions on every PR and push to `main` (formatting, detekt, lint, unit tests, debug build); protect `main` (PR + green CI required). Recorded in [CI.md](CI.md) | Claude writes the workflow; developer sets branch protection | 2 | ✅ 2026-11-24 |
 | 7 | **`:core:color` module** (pure Kotlin): first function (HEX parsing) and first unit test. `Rgb` with `fromHexOrNull`/`toHex`, 29 tests; recorded in [BUILD.md](BUILD.md#corecolorbuildgradlekts-the-color-module) | Developer, guided | 3 | ✅ 2026-12-19 |
-| 8 | **Architecture skeleton**: Hilt, package structure, Navigation 3 with a placeholder for every screen | Claude boilerplate; developer writes one placeholder screen | 4 | |
-| 9 | **Theme foundation**: bundled Inter, neutral light/dark color schemes with ink accent, typography with tabular figures, shapes; dynamic color off; XML launch theme follows dark mode | Claude; developer reviews in previews | 4 | |
+| 8 | **Architecture skeleton**: Hilt, package structure, Navigation 3 with a placeholder for every screen. Recorded in [ARCHITECTURE.md](ARCHITECTURE.md) | Claude boilerplate; developer writes one placeholder screen | 4 | ✅ 2027-01-01 |
+| 9 | **Theme foundation**: bundled Inter, neutral light/dark color schemes with ink accent, typography with tabular figures, shapes; dynamic color off; XML launch theme follows dark mode | Claude; developer reviews in previews | 5 | |
 | 10 | **Docs**: README, decision log entries in the spec, this plan's status | Claude | each PR | |
 
 Notes carried forward:

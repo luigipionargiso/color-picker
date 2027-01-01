@@ -1,6 +1,6 @@
 # Build Setup
 
-> How the Gradle build is organized and what each file does. Last updated: 2026-12-19 (Phase 2 step 7: the `:core:color` module). Keep this file in sync whenever a build file changes.
+> How the Gradle build is organized and what each file does. Last updated: 2027-01-01 (Phase 2 step 8: Hilt, KSP and serialization plugins). Keep this file in sync whenever a build file changes.
 
 ## How a build runs
 
@@ -72,9 +72,12 @@ Check the Kotlin version actually used with `./gradlew buildEnvironment` (look f
 
 **Plugins**
 
-- `android.application`: this module builds an app (an APK/AAB). A library module would use `android.library`, and a pure-Kotlin module like `:core:color` will use the Kotlin JVM plugin.
+- `android.application`: this module builds an app (an APK/AAB). A library module would use `android.library`, and a pure-Kotlin module like `:core:color` uses the Kotlin JVM plugin.
 - `kotlin.compose`: the Compose compiler plugin.
 - `detekt`: static analysis, configured by the `detekt { }` block (see [Code quality](#code-quality)).
+- `ksp`: **Kotlin Symbol Processing**, which runs code generators during compilation. Here it runs Hilt's (`ksp(libs.hilt.compiler)`), and later Room's. Its versions no longer follow Kotlin's: 2.3.x supports Kotlin 2.2.10 and later.
+- `hilt`: connects the code Hilt generates to the classes annotated with `@HiltAndroidApp` and `@AndroidEntryPoint`.
+- `kotlin.serialization`: generates serializers for `@Serializable` classes, used by the navigation routes (see [ARCHITECTURE.md](ARCHITECTURE.md#routes)). It is part of the Kotlin compiler, so it uses the same `kotlin` version from the catalog.
 - No separate Kotlin plugin: **AGP 9 compiles Kotlin itself** ("built-in Kotlin"). Older guides apply `org.jetbrains.kotlin.android`; this project doesn't need it.
 
 **`android { … }`**
@@ -98,7 +101,8 @@ Check the Kotlin version actually used with `./gradlew buildEnvironment` (look f
 
 | Configuration | Where the library ends up |
 |---|---|
-| `implementation` | Shipped in the app. |
+| `implementation` | Shipped in the app. `implementation(project(":core:color"))` adds one of our own modules the same way. |
+| `ksp` | Code generators that run while compiling (Hilt's). Never part of the app; only the code they generate is. |
 | `testImplementation` | JVM unit tests only (`src/test`, run on the computer). |
 | `androidTestImplementation` | Instrumented tests only (`src/androidTest`, run on a phone or emulator). |
 | `debugImplementation` | Debug builds only, e.g. Compose preview tooling, so it never reaches release builds. |
@@ -186,7 +190,7 @@ The targets name the folders explicitly (`*/src/**/*.kt`, `*/*/src/**/*.kt`, …
   - `config/detekt/detekt-compose.yml`: the Compose rules and the Compose exceptions, for modules that apply `detektPlugins(libs.compose.rules.detekt)`.
 
   `:app` lists both in `config.setFrom(…)`; detekt merges them in order, so later files override earlier ones. `:core:color` lists only the first.
-- **Our changes so far** (in `detekt-compose.yml`): `FunctionNaming` ignores `@Composable` functions (PascalCase names), and `UnusedPrivateFunction` ignores `@Preview` functions (they must be private, and only Android Studio calls them). Multipreview annotations like `@PreviewLightDark` will need to be added there.
+- **Our changes so far** (in `detekt-compose.yml`): `FunctionNaming` ignores `@Composable` functions (PascalCase names), and `UnusedPrivateFunction` ignores `@Preview` functions (they must be private, and only Android Studio calls them). `LongParameterList` ignores parameters with default values: `modifier` and other optional parameters are a Compose convention and don't burden callers, so only required ones count (at most 5). Multipreview annotations like `@PreviewLightDark` will need to be added to the `UnusedPrivateFunction` exception.
 - **The Compose rules** ([docs](https://mrmans0n.github.io/compose-rules/detekt/)) are off unless listed, so the `Compose:` section lists every rule of version 0.6.8. When updating compose-rules, compare that list with the new docs: detekt rejects config keys it doesn't know.
 - **Tasks.** detekt has several tasks:
   - `detekt`: no type resolution, so it finds less.
