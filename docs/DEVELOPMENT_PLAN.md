@@ -1,6 +1,6 @@
 # Development Plan
 
-> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2027-01-01.
+> How we work (from `CLAUDE.md`): every step is defined and agreed before anyone acts; the developer does many steps personally; Claude writes boilerplate and infrastructure and guides the rest. Last updated: 2027-01-02.
 
 ## Phases
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 | Environment setup (Android Studio, SDK, Git, `gh`, phone debugging) | ✅ Done (2026-11-10) |
 | 1 | Product & design (scope, screens, low-fi wireframes, visual direction, [spec](PRODUCT_SPEC.md)) | ✅ Done (2026-11-14) |
-| 2 | Project skeleton (repo, Android project, quality tools, CI, `:core:color`, architecture, theme) | ▶️ In progress |
+| 2 | Project skeleton (repo, Android project, quality tools, CI, `:core:color`, architecture, theme) | ✅ Done (2027-01-02) |
 | 3 | Color engine (`:core:color`): conversions (incl. wide-gamut color spaces and a wide-color type with alpha), OKLCH gamut mapping, distances, names, named ramps & complements, dominant colors, tests | ⏳ |
 | 4 | Features: camera, picker (incl. image input for transparent, HDR and wide-color images), color values, name & similar, palettes, history, settings | ⏳ |
 | 5 | Polish: animations, accessibility, adaptive layouts, screenshot tests, Baseline Profile | ⏳ |
@@ -30,8 +30,8 @@
 | 6 | **CI**: GitHub Actions on every PR and push to `main` (formatting, detekt, lint, unit tests, debug build); protect `main` (PR + green CI required). Recorded in [CI.md](CI.md) | Claude writes the workflow; developer sets branch protection | 2 | ✅ 2026-11-24 |
 | 7 | **`:core:color` module** (pure Kotlin): first function (HEX parsing) and first unit test. `Rgb` with `fromHexOrNull`/`toHex`, 29 tests; recorded in [BUILD.md](BUILD.md#corecolorbuildgradlekts-the-color-module) | Developer, guided | 3 | ✅ 2026-12-19 |
 | 8 | **Architecture skeleton**: Hilt, package structure, Navigation 3 with a placeholder for every screen. Recorded in [ARCHITECTURE.md](ARCHITECTURE.md) | Claude boilerplate; developer writes one placeholder screen | 4 | ✅ 2027-01-01 |
-| 9 | **Theme foundation**: bundled Inter, neutral light/dark color schemes with ink accent, typography with tabular figures, shapes; dynamic color off; XML launch theme follows dark mode | Claude; developer reviews in previews | 5 | |
-| 10 | **Docs**: README, decision log entries in the spec, this plan's status | Claude | each PR | |
+| 9 | **Theme foundation**: bundled Inter, neutral light/dark color schemes with ink accent, typography with tabular figures, shapes; dynamic color off; XML launch theme follows dark mode. Recorded in [ARCHITECTURE.md](ARCHITECTURE.md#theme) | Claude; developer reviews in previews and on the phone | 5 | ✅ 2027-01-02 |
+| 10 | **Docs**: README, decision log entries in the spec, this plan's status | Claude | each PR | ✅ 2027-01-02 |
 
 Notes carried forward:
 - **Convention plugins** (`build-logic`): move the shared module setup (detekt, toolchain, tests) out of the module build files when the `:feature:*` modules arrive.
