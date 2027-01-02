@@ -1,5 +1,6 @@
 package io.github.luigipionargiso.colorpicker.feature.colorvalues
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -8,6 +9,7 @@ import io.github.luigipionargiso.colorpicker.R
 import io.github.luigipionargiso.colorpicker.core.color.Rgb
 import io.github.luigipionargiso.colorpicker.ui.components.PlaceholderLink
 import io.github.luigipionargiso.colorpicker.ui.components.PlaceholderScreen
+import io.github.luigipionargiso.colorpicker.ui.theme.value
 
 /** Placeholder for Color Values (spec §5.3) of the color [hex]. */
 @Composable
@@ -33,7 +35,7 @@ fun ColorValuesScreen(
             )
         }
 
-        Text(message)
+        Text(message, style = MaterialTheme.typography.value)
         Text(stringResource(R.string.placeholder_color, hex))
         PlaceholderLink(
             text = stringResource(R.string.name_similar_title),
