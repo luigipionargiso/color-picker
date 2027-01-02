@@ -17,9 +17,10 @@ naming:
 style:
   UnusedPrivateFunction:
     # Previews must be private (Compose rule PreviewPublic), and only Android Studio calls them.
-    # Multipreview annotations (e.g. `@PreviewLightDark`) must be added here when we use them.
+    # Every multipreview annotation we use must be listed too.
     ignoreAnnotated:
       - 'Preview'
+      - 'PreviewLightDark'
 
 # Compose best practices from https://mrmans0n.github.io/compose-rules/detekt/
 # Plugin rules are off unless enabled here. This list matches compose-rules 0.6.8.
