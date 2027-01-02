@@ -1,6 +1,6 @@
 # Product Spec — Color Picker (working title)
 
-> Living document. Last updated: 2026-12-20. Status: Phase 1 (product & design) complete, Phase 2 (project skeleton) in progress.
+> Living document. Last updated: 2027-01-02. Status: Phases 1 (product & design) and 2 (project skeleton) complete.
 
 ## 1. Vision
 
@@ -181,9 +181,17 @@ How the Picker reads pixels from any photo (what the user sees is in §5.2, "Spe
 ## 8. Visual direction
 
 - **Mood**: calm and minimal; the picked colors are the only strong color on screen.
-- **Colors**: fixed brand theme (no wallpaper-based dynamic color). Accent = **monochrome ink** (#1B1B1F in light mode, inverted in dark mode). Surfaces are **pure neutral greys** (zero chroma): Material 3's default seed-tinted neutrals are overridden.
-- **Type**: Inter everywhere; tabular figures for HEX and numeric values.
-- **Shapes**: generous rounding (cards 16–20dp, sheets 28dp), Material 3 components.
+- **Colors**: fixed brand theme (no wallpaper-based dynamic color). Accent = **monochrome ink** (#1B1B1F in light mode, #E4E4E9 in dark mode). Surfaces are **pure neutral greys** (zero chroma): Material 3's default seed-tinted neutrals are overridden. Only errors have a color of their own (Material's reds).
+
+  | | Light | Dark |
+  |---|---|---|
+  | Background | #FAFAFA | #121212 |
+  | Containers, low to high | #F3F3F3, #EDEDED, #E6E6E6 | #1D1D1D, #222222, #2C2C2C |
+  | Text, main and secondary | #1B1B1B, #474747 | #E5E5E5, #C4C4C4 |
+  | Outline, strong and subtle | #767676, #C6C6C6 | #8E8E8E, #474747 |
+
+- **Type**: Inter everywhere (bundled), in Material 3 sizes: SemiBold titles, Regular body, Medium labels; tabular figures for HEX and numeric values.
+- **Shapes**: generous rounding (chips 8dp, cards 16–20dp, sheets 28dp), Material 3 components.
 - **Themes**: light and dark, following the system.
 - **Icon**: the colorful identity lives in the app icon (to design once the app has a name). Adaptive + themed (monochrome) icon.
 - **Color cards (contrast rule)**: on any card filled with a color, text is ink or white, whichever has the higher WCAG contrast.
@@ -200,7 +208,7 @@ How the Picker reads pixels from any photo (what the user sees is in §5.2, "Spe
 
 **Design files**: mid-fi wireframes in the project's private Penpot file "Wireframes", edited through the official Penpot MCP:
 - **Foundations**: library colors, Inter type styles, components, icon sheet, and the "Spec – Suggestion balloon" board.
-- **Screens v4**, laid out in rows (Screens, States, Reference, Archive): 01 Camera, 02/03 Picker (expanded/collapsed), 04 Color values, 05 Name & similar, 06 Palettes, 07 Palette editor, 08 History, 09 Menu, each with a note; state boards for the Picker snackbar, the saved photo and Name & similar opened from a card (single swatch, ✕); the color card contrast rule board; special-image states (Picker with a transparent image, a fully transparent sample, an HDR + wide-color photo; Color values for a wide-color pick outside sRGB) and the crosshair comparison (old vs halo; the halo is on every Picker board); a quick dark-theme test (Picker, Name & similar, Palettes; not adopted as final colors); older Name & similar versions (v1, v2) kept for comparison.
+- **Screens v4**, laid out in rows (Screens, States, Reference, Archive): 01 Camera, 02/03 Picker (expanded/collapsed), 04 Color values, 05 Name & similar, 06 Palettes, 07 Palette editor, 08 History, 09 Menu, each with a note; state boards for the Picker snackbar, the saved photo and Name & similar opened from a card (single swatch, ✕); the color card contrast rule board; special-image states (Picker with a transparent image, a fully transparent sample, an HDR + wide-color photo; Color values for a wide-color pick outside sRGB) and the crosshair comparison (old vs halo; the halo is on every Picker board); a quick dark-theme test (Picker, Name & similar, Palettes; the final dark colors are the ones above); older Name & similar versions (v1, v2) kept for comparison.
 
 The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for now; the look is refined directly in Compose.
 
@@ -308,3 +316,5 @@ The earlier Figma file is kept only as an archive. Hi-fi mockups are skipped for
 | 2026-12-20 | Picking from a video moves to a later release, with a full scrubber (play/pause, frame steps). |
 | 2027-01-01 | Architecture skeleton: one activity, packages by feature, Hilt, Navigation 3 with serializable routes. Screens get navigation lambdas and never touch the back stack. Details in [ARCHITECTURE.md](ARCHITECTURE.md). |
 | 2027-01-01 | Color values links to Name & similar through the "≈ closest name" chip. It was already in the Penpot wireframe; the spec now says so too. |
+| 2027-01-01 | Regular Inter adopted for the app and all wireframes, bundled as one variable font. |
+| 2027-01-02 | Theme foundation: final light and dark colors (§8), no dynamic color, and a launch background that follows dark mode. Text contrast is at least 6.4:1 in both themes. Details in [ARCHITECTURE.md](ARCHITECTURE.md#theme). |

@@ -1,6 +1,6 @@
 # App Architecture
 
-> How the app's code is organized and how screens connect. Last updated: 2027-01-01 (Phase 2 step 8: architecture skeleton). The screens are placeholders for now; the real ones come in Phase 4 of the [development plan](DEVELOPMENT_PLAN.md).
+> How the app's code is organized and how screens connect. Last updated: 2027-01-02 (Phase 2 step 9: theme foundation). The screens are placeholders for now; the real ones come in Phase 4 of the [development plan](DEVELOPMENT_PLAN.md).
 
 ## Overview
 
@@ -32,7 +32,7 @@ io.github.luigipionargiso.colorpicker
 │   ├── camera/  picker/  colorvalues/  namesimilar/
 │   └── palettes/ (list + editor)  history/  settings/  about/
 └── ui/
-    ├── theme/             colors, typography, theme
+    ├── theme/             colors, typography, shapes, theme
     └── components/        composables shared by several screens
 ```
 
@@ -91,6 +91,23 @@ fun HistoryScreen(
 ```
 
 Only `AppNavigation.kt` decides what those lambdas do, so a screen can be previewed, tested and reused on its own.
+
+## Theme
+
+`ColorPickerTheme` (in `ui/theme/`) wraps the whole app and fills `MaterialTheme` with our own colors, type and shapes. The reasons behind the look are in the [spec, §8](PRODUCT_SPEC.md#8-visual-direction).
+
+| File | Contents |
+|---|---|
+| `Color.kt` | The light and dark color schemes |
+| `Type.kt` | Inter and the text styles |
+| `Shape.kt` | Corner rounding |
+| `Theme.kt` | `ColorPickerTheme`, which picks the scheme from the system's dark mode |
+| `ThemePreview.kt` | Previews of all of the above, in light and dark |
+
+- **Colors**: use roles such as `MaterialTheme.colorScheme.surface`, never a `Color(0x…)` in a screen, or dark mode breaks. Every role is set in both schemes, because a missing one falls back to Material's purple. The exception is colors that must not change with the theme: picked colors and overlays on photos.
+- **Type**: Inter is one variable font file (`res/font/inter.ttf`) that draws every weight. Sizes are Material's defaults. Its license is in `assets/licenses/`.
+- **Color values**: show HEX codes and numbers with `MaterialTheme.typography.value`. Its tabular figures give every digit the same width, so numbers line up and don't shift while they change.
+- **Launch screen**: Android draws the window before Compose starts, so its background is set in XML (`window_background` in `values/` and `values-night/`). It must match `surface` in `Color.kt`, or the app flashes when it opens.
 
 ## Adding a screen
 
