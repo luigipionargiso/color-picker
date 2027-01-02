@@ -36,7 +36,10 @@ fun ColorValuesScreen(
         }
 
         Text(message, style = MaterialTheme.typography.value)
-        Text(stringResource(R.string.placeholder_color, hex))
+        Text(
+            stringResource(R.string.placeholder_color, hex),
+            style = MaterialTheme.typography.value
+        )
         PlaceholderLink(
             text = stringResource(R.string.name_similar_title),
             onClick = { onOpenNameAndSimilar(hex) }
